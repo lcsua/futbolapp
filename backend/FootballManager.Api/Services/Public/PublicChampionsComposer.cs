@@ -113,7 +113,7 @@ internal static class PublicChampionsComposer
                     Year = g.Key.Year,
                     ChampionshipName = g.Key.ChampionshipName,
                     ChampionshipSlug = g.Key.ChampionshipSlug,
-                    Title = $"{g.Key.ChampionshipName} {g.Key.Year}",
+                    Title = FormatEditionTitle(g.Key.ChampionshipName, g.Key.Year),
                     ChampionCount = champions.Count,
                     DivisionCount = champions.Select(c => c.DivisionSlug).Distinct().Count(),
                     Champions = champions
@@ -253,6 +253,16 @@ internal static class PublicChampionsComposer
         => $"/ligas/{leagueSlug}/campeones/{year}/{championshipSlug}/{divisionSlug}";
 
     public static string Normalize(string? value) => OmitEmpty(SlugHelper.NormalizeSlug(value));
+
+    public static string FormatEditionTitle(string? championshipName, int year)
+    {
+        var name = (championshipName ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(name))
+            return year.ToString();
+        if (name.Contains(year.ToString(), StringComparison.Ordinal))
+            return name;
+        return $"{name} {year}";
+    }
 
     private static string OmitEmpty(string value) => string.IsNullOrWhiteSpace(value) ? string.Empty : value;
 

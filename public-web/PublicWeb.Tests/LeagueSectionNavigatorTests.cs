@@ -41,6 +41,34 @@ public class LeagueSectionNavigatorTests
     }
 
     [Fact]
+    public void Resumen_Href_Keeps_Section_Queryable()
+    {
+        var href = LeagueSectionNavigator.BuildHref("liga", "resumen", "clausura-2026", null);
+        Assert.Contains("section=resumen", href);
+        Assert.Contains("season=clausura-2026", href);
+    }
+
+    [Fact]
+    public void ResolveSeasonYear_Prefers_StartDate()
+    {
+        var season = new SeasonViewModel
+        {
+            Name = "Apertura 2025/26",
+            StartDate = new DateOnly(2025, 8, 1),
+            EndDate = new DateOnly(2026, 6, 30)
+        };
+        Assert.Equal(2025, LeagueSectionNavigator.ResolveSeasonYear(season));
+        Assert.Equal(new[] { 2025, 2026 }, LeagueSectionNavigator.CandidateSeasonYears(season));
+    }
+
+    [Fact]
+    public void EditionCopy_Does_Not_Duplicate_Year()
+    {
+        Assert.Equal("Clausura 2026", ChampionEditionCopy.Format("Clausura 2026", 2026));
+        Assert.Equal("Apertura 2026", ChampionEditionCopy.Format("Apertura", 2026));
+    }
+
+    [Fact]
     public void SeasonHasRegisteredChampions_Matches_Linked_Or_Named_Title()
     {
         var season = new SeasonViewModel

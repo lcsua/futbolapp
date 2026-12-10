@@ -319,6 +319,7 @@ public class PublicStructuredService
                 Id = season.Id,
                 Name = season.Name,
                 Slug = SlugHelper.NormalizeSlug(season.Name),
+                StartDate = season.StartDate,
                 EndDate = season.EndDate,
                 IsActive = season.IsActive
             },
@@ -656,6 +657,7 @@ public class PublicStructuredService
             Id = s.Id,
             Name = s.Name,
             Slug = SlugHelper.NormalizeSlug(s.Name),
+            StartDate = s.StartDate,
             EndDate = s.EndDate,
             IsActive = s.IsActive,
             Divisions = s.DivisionSeasons.Select(ds => new DivisionPublicDto

@@ -32,8 +32,9 @@
             ViewBag);
     }
 
-    ViewData["ShareTitle"] = $"{Model.Team.Name} · Campeón {Model.ChampionshipName} {Model.Year}";
-    ViewData["ShareText"] = $"{Model.Team.Name} campeón de {Model.DivisionName} · {Model.ChampionshipName} {Model.Year} · {Model.LeagueName}";
+    var editionLabel = PublicWeb.Helpers.ChampionEditionCopy.Format(Model.ChampionshipName, Model.Year);
+    ViewData["ShareTitle"] = $"{Model.Team.Name} · Campeón {editionLabel}";
+    ViewData["ShareText"] = $"{Model.Team.Name} campeón de {Model.DivisionName} · {editionLabel} · {Model.LeagueName}";
     ViewData["SharePath"] = Model.DetailPath;
 }
 
@@ -45,7 +46,7 @@
     <header class="v2-champion-detail__hero">
         <div class="v2-champions-hero__glow" aria-hidden="true"></div>
         <div class="v2-champion-detail__sparkles" aria-hidden="true"></div>
-        <p class="v2-champion-detail__eyebrow">@Model.ChampionshipName @Model.Year · @Model.DivisionName</p>
+        <p class="v2-champion-detail__eyebrow">@editionLabel · @Model.DivisionName</p>
         <div class="v2-champion-detail__emblem" aria-hidden="true">
             <span class="v2-ui-icon v2-ui-icon--trophy v2-champion-detail__trophy"></span>
         </div>
@@ -104,7 +105,7 @@
                data-v2-champion-photo
                data-full="@featured.ImageUrl"
                data-caption="@featured.Caption">
-                <img src="@(featured.ThumbUrl ?? featured.ImageUrl)"
+                <img src="@featured.ImageUrl"
                      alt="@(featured.Caption ?? $"Foto de {Model.Team.Name} campeón")"
                      loading="lazy"
                      decoding="async" />
@@ -127,7 +128,7 @@
                     }
                 </div>
             }
-            <p class="v2-champion-gallery__caption">Galería de la consagración · @Model.ChampionshipName @Model.Year</p>
+            <p class="v2-champion-gallery__caption">Galería de la consagración · @PublicWeb.Helpers.ChampionEditionCopy.Format(Model.ChampionshipName, Model.Year)</p>
         </section>
     }
 

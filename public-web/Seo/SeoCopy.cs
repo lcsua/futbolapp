@@ -240,18 +240,21 @@ public static class SeoCopy
         int? year = null)
     {
         var hasEdition = !string.IsNullOrWhiteSpace(championshipName) && year.HasValue;
+        var edition = hasEdition
+            ? PublicWeb.Helpers.ChampionEditionCopy.Format(championshipName, year!.Value)
+            : null;
         var title = hasEdition
-            ? Title($"Campeones {championshipName} {year} · {leagueName}")
+            ? Title($"Campeones {edition} · {leagueName}")
             : Title($"Salón de campeones · {leagueName}");
         var desc = hasEdition
-            ? $"Campeones del {championshipName} {year} de la {leagueName}. Escudos, títulos y galería de consagraciones en MiLiga."
+            ? $"Campeones del {edition} de la {leagueName}. Escudos, títulos y galería de consagraciones en MiLiga."
             : $"Salón de campeones de la {leagueName}. Historial de títulos, escudos y fotos de consagración.";
         return new SeoPageModel
         {
             Title = title,
             Description = desc,
             CanonicalPath = $"/ligas/{leagueSlug}/campeones",
-            OgTitle = hasEdition ? $"Campeones {championshipName} {year} · {leagueName}" : $"Salón de campeones · {leagueName}",
+            OgTitle = hasEdition ? $"Campeones {edition} · {leagueName}" : $"Salón de campeones · {leagueName}",
             OgImage = logoUrl,
             H1 = "Salón de campeones",
             Breadcrumbs = LeagueCrumbs(leagueName, leagueSlug, "Campeones", $"/ligas/{leagueSlug}/campeones")
@@ -271,12 +274,13 @@ public static class SeoCopy
         var path = string.IsNullOrWhiteSpace(detailPath)
             ? $"/ligas/{leagueSlug}/campeones"
             : detailPath;
+        var edition = PublicWeb.Helpers.ChampionEditionCopy.Format(championshipName, year);
         return new SeoPageModel
         {
-            Title = Title($"{teamName} campeón · {championshipName} {year}"),
-            Description = $"{teamName} campeón de {divisionName} en el {championshipName} {year} de la {leagueName}.",
+            Title = Title($"{teamName} campeón · {edition}"),
+            Description = $"{teamName} campeón de {divisionName} en el {edition} de la {leagueName}.",
             CanonicalPath = path,
-            OgTitle = $"{teamName} · ¡Campeón! · {championshipName} {year}",
+            OgTitle = $"{teamName} · ¡Campeón! · {edition}",
             OgImage = logoUrl,
             H1 = teamName,
             Breadcrumbs = new[]

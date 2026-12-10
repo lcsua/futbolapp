@@ -23,7 +23,7 @@
             <li>
                 <a class="v2-team-honours__item" href="@href">
                     <span>
-                        <strong>@title.ChampionshipName @title.Year</strong>
+                        <strong>@PublicWeb.Helpers.ChampionEditionCopy.Format(title.ChampionshipName, title.Year)</strong>
                         <span>@title.DivisionName</span>
                     </span>
                     @if (title.IsCurrent)

@@ -112,8 +112,8 @@ public static class LeagueSectionNavigator
         if (card.SeasonId.HasValue && card.SeasonId.Value == season.Id && season.Id != Guid.Empty)
             return true;
 
-        var year = ResolveSeasonYear(season);
-        if (!year.HasValue || card.Year != year.Value)
+        var years = CandidateSeasonYears(season);
+        if (years.Count > 0 && !years.Contains(card.Year))
             return false;
 
         var seasonSlug = Normalize(season.Name);
@@ -214,13 +214,22 @@ public static class LeagueSectionNavigator
             return LeagueLinks.Section(leagueSlug, Informacion);
 
         if (sectionKey == Resumen)
-            return LeagueLinks.Section(leagueSlug, "", seasonSlug, division);
+        {
+            var resumen = LeagueLinks.Section(leagueSlug, "", seasonSlug, division);
+            return resumen.Contains('?', StringComparison.Ordinal)
+                ? resumen + "&section=resumen"
+                : resumen + "?section=resumen";
+        }
 
         return LeagueLinks.Section(leagueSlug, sectionKey, seasonSlug, division);
     }
 
     public static int? ResolveSeasonYear(SeasonViewModel season)
     {
+        // Linked titles store Season.StartDate.Year; prefer that over EndDate for cross-year seasons.
+        if (season.StartDate.HasValue)
+            return season.StartDate.Value.Year;
+
         if (season.EndDate.HasValue)
             return season.EndDate.Value.Year;
 
@@ -229,6 +238,21 @@ public static class LeagueSectionNavigator
             return year;
 
         return null;
+    }
+
+    public static IReadOnlyList<int> CandidateSeasonYears(SeasonViewModel season)
+    {
+        var years = new List<int>();
+        void Add(int? value)
+        {
+            if (value.HasValue && !years.Contains(value.Value))
+                years.Add(value.Value);
+        }
+
+        Add(season.StartDate?.Year);
+        Add(season.EndDate?.Year);
+        Add(ResolveSeasonYear(season));
+        return years;
     }
 
     private static string StripYear(string? value)

@@ -55,8 +55,10 @@ public class V2LeagueController : Controller
         var nav = await navTask;
         ViewBag.LeagueNav = nav;
 
-        // Landing page follows championship phase; direct section URLs stay untouched.
-        if (!string.Equals(nav.DefaultSectionKey, LeagueSectionNavigator.Resumen, StringComparison.Ordinal))
+        // Landing follows championship phase, but Resumen stays reachable via ?section=resumen.
+        var stayOnResumen = string.Equals(Request.Query["section"], "resumen", StringComparison.OrdinalIgnoreCase);
+        if (!stayOnResumen
+            && !string.Equals(nav.DefaultSectionKey, LeagueSectionNavigator.Resumen, StringComparison.Ordinal))
         {
             var target = nav.Sections.FirstOrDefault(section => section.Key == nav.DefaultSectionKey)?.Href
                 ?? LeagueSectionNavigator.BuildHref(slug, nav.DefaultSectionKey, seasonSlug, division,
@@ -128,7 +130,8 @@ public class V2LeagueController : Controller
         if (league == null) return NotFound();
 
         var meta = await _leagueService.GetLeagueMetaAsync(slug);
-        var nav = await BuildLeagueNavAsync(slug, meta, season, division);
+        // Champions "division" is a title label slug, not a league division filter for tabs/hero.
+        var nav = await BuildLeagueNavAsync(slug, meta, season, null);
         ViewBag.LeagueNav = nav;
 
         // Landing on Campeones for a just-finished season should open that edition, not older history.
@@ -671,8 +674,18 @@ public class V2LeagueController : Controller
             }
             else
             {
-                var year = LeagueSectionNavigator.ResolveSeasonYear(season);
-                champions = await _leagueService.GetChampionsAsync(slug, year);
+                foreach (var year in LeagueSectionNavigator.CandidateSeasonYears(season))
+                {
+                    var page = await _leagueService.GetChampionsAsync(slug, year);
+                    if (LeagueSectionNavigator.SeasonHasRegisteredChampions(season, page))
+                    {
+                        champions = page;
+                        break;
+                    }
+
+                    champions ??= page;
+                }
+
                 hasChampions = LeagueSectionNavigator.SeasonHasRegisteredChampions(season, champions);
             }
         }
