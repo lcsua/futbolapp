@@ -9080,7 +9080,10 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   }
 
   .v2-champion-detail__ribbon {
-    display: none;
+    min-height: 2.15rem;
+    padding: 0.45rem 1.15rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
   }
 
   .v2-champion-detail__row {
@@ -9099,14 +9102,6 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
     height: 5.85rem;
     max-width: 5.85rem;
     max-height: 5.85rem;
-  }
-
-  .v2-champion-detail__eyebrow {
-    display: inline-flex;
-    align-items: center;
-    font-size: 0.68rem;
-    letter-spacing: 0.14em;
-    padding: 0.28rem 0.7rem;
   }
 
   .v2-champion-detail__name {
