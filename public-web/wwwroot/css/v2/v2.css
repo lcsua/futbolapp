@@ -8568,7 +8568,7 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   background-color: var(--champ-gold);
 }
 
-.v2-champion-card__team {
+.v2-app a.v2-champion-card__team {
   display: block;
   padding: 0.6rem 0.75rem 0.75rem;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -8639,8 +8639,8 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   }
 }
 
-.v2-champion-card__team:hover,
-.v2-champion-card__team:focus-visible {
+.v2-app a.v2-champion-card__team:hover,
+.v2-app a.v2-champion-card__team:focus-visible {
   color: #FFF0B0;
 }
 
