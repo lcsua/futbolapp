@@ -62,24 +62,25 @@ public class V2LeagueController : Controller
         {
             // Sections that require a division hit MissingDivisionGate (NoIndex) without one.
             // Pick the first season division so humans land on real content, like crawlers do.
+            // If there is no season/division to land on, stay on Resumen (indexable).
             var redirectDivision = string.IsNullOrWhiteSpace(division) || division == "all" ? null : division;
             var needsDivision = nav.DefaultSectionKey is LeagueSectionNavigator.Posiciones
                 or LeagueSectionNavigator.Fixture
                 or LeagueSectionNavigator.Resultados
                 or LeagueSectionNavigator.Predicciones;
-            if (redirectDivision == null
-                && needsDivision
-                && selectedSeason?.Divisions.Count > 0)
+            var canLandOnDivision = selectedSeason?.Divisions.Count > 0;
+            if (!needsDivision || canLandOnDivision)
             {
-                redirectDivision = selectedSeason.Divisions[0].Slug;
-            }
+                if (redirectDivision == null && needsDivision && canLandOnDivision)
+                    redirectDivision = selectedSeason!.Divisions[0].Slug;
 
-            var target = redirectDivision == null || string.Equals(redirectDivision, division, StringComparison.OrdinalIgnoreCase)
-                ? nav.Sections.FirstOrDefault(section => section.Key == nav.DefaultSectionKey)?.Href
-                : null;
-            target ??= LeagueSectionNavigator.BuildHref(slug, nav.DefaultSectionKey, seasonSlug, redirectDivision,
-                (nav.PreferredChampionYear, nav.PreferredChampionshipSlug, nav.PreferredChampionshipName));
-            return LocalRedirect(Url.Content(target)!);
+                var target = redirectDivision == null || string.Equals(redirectDivision, division, StringComparison.OrdinalIgnoreCase)
+                    ? nav.Sections.FirstOrDefault(section => section.Key == nav.DefaultSectionKey)?.Href
+                    : null;
+                target ??= LeagueSectionNavigator.BuildHref(slug, nav.DefaultSectionKey, seasonSlug, redirectDivision,
+                    (nav.PreferredChampionYear, nav.PreferredChampionshipSlug, nav.PreferredChampionshipName));
+                return LocalRedirect(Url.Content(target)!);
+            }
         }
 
         var model = LeagueHomeComposer.Compose(

@@ -86,7 +86,8 @@ internal static class PublicChampionsComposer
         var selectedChampionshipName = string.IsNullOrEmpty(selectedChampionshipSlug)
             ? null
             : championshipOptions
-                .FirstOrDefault(o => o.Year == selectedYear && o.Slug == selectedChampionshipSlug)?.Name;
+                .FirstOrDefault(o => o.Slug == selectedChampionshipSlug
+                    && (!selectedYear.HasValue || o.Year == selectedYear.Value))?.Name;
 
         var selectedDivisionName = divisionOptions
             .FirstOrDefault(o => o.Slug == selectedDivisionSlug)?.Name;
@@ -252,7 +253,8 @@ internal static class PublicChampionsComposer
         var name = (championshipName ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(name))
             return year.ToString();
-        if (name.Contains(year.ToString(), StringComparison.Ordinal))
+        // Word-boundary match — keep in sync with PublicWeb.Helpers.ChampionEditionCopy.
+        if (System.Text.RegularExpressions.Regex.IsMatch(name, $@"\b{year}\b"))
             return name;
         return $"{name} {year}";
     }

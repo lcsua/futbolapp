@@ -143,7 +143,13 @@ public static class LeagueSectionNavigator
             .FirstOrDefault();
 
         if (match == null)
-            return (ResolveSeasonYear(season), Normalize(StripYear(season.Name)), StripYear(season.Name).Trim());
+        {
+            var year = ResolveSeasonYear(season);
+            // Without a year, never emit championship-only filters (ambiguous across editions).
+            if (!year.HasValue)
+                return (null, null, null);
+            return (year, Normalize(StripYear(season.Name)), StripYear(season.Name).Trim());
+        }
 
         return (match.Year, match.ChampionshipSlug, match.ChampionshipName);
     }

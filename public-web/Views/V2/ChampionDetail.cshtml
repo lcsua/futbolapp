@@ -60,7 +60,7 @@
             }
             @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", Model.Team)
         </div>
-        <h1 class="v2-champion-detail__name">@Model.Team.Name</h1>
+        <h2 class="v2-champion-detail__name">@Model.Team.Name</h2>
         <p class="v2-champion-detail__crown">¡Campeón!</p>
         <p class="v2-champion-detail__league">@Model.LeagueName</p>
         @if (!string.IsNullOrWhiteSpace(wonAtLabel))
