@@ -16,9 +16,16 @@
     }
     else
     {
-        // Fallback when a page did not assign LeagueNav yet.
+        // Fallback when a page did not assign LeagueNav yet (e.g. division gate).
+        var seasons = ViewBag.Seasons as IList<PublicWeb.Models.Public.SeasonViewModel>;
+        var seasonSlug = ViewBag.SeasonSlug as string;
+        var season = seasons?.FirstOrDefault(s =>
+                         !string.IsNullOrWhiteSpace(seasonSlug)
+                         && string.Equals(s.Slug, seasonSlug, StringComparison.OrdinalIgnoreCase))
+            ?? seasons?.FirstOrDefault(s => s.IsActive)
+            ?? seasons?.FirstOrDefault();
         sections = PublicWeb.Helpers.LeagueSectionNavigator
-            .Build(leagueSlug, null, hasStarted: true, hasRegisteredChampions: false, division)
+            .Build(leagueSlug, season, hasStarted: true, hasRegisteredChampions: false, division)
             .Sections;
     }
 }

@@ -43,11 +43,15 @@ internal static class PublicChampionsComposer
 
         if (!teamId.HasValue && !selectedYear.HasValue && string.IsNullOrEmpty(selectedChampionshipSlug))
         {
-            var newest = championshipOptions.FirstOrDefault();
+            // Newest edition by WonAt within the latest year — not alphabetical championship name.
+            var newest = cards
+                .OrderByDescending(c => c.Year)
+                .ThenByDescending(c => c.WonAt)
+                .FirstOrDefault();
             if (newest != null)
             {
                 selectedYear = newest.Year;
-                selectedChampionshipSlug = newest.Slug;
+                selectedChampionshipSlug = newest.ChampionshipSlug;
             }
         }
 
@@ -78,9 +82,11 @@ internal static class PublicChampionsComposer
             visible = visible.Where(c => c.DivisionSlug == selectedDivisionSlug);
         var visibleCards = visible.ToList();
 
-        var selectedChampionshipName = championshipOptions
-            .FirstOrDefault(o => o.Year == selectedYear && o.Slug == selectedChampionshipSlug)?.Name
-            ?? visibleCards.FirstOrDefault()?.ChampionshipName;
+        // Only name a championship when the slug filter is explicit — year-only means "Todos".
+        var selectedChampionshipName = string.IsNullOrEmpty(selectedChampionshipSlug)
+            ? null
+            : championshipOptions
+                .FirstOrDefault(o => o.Year == selectedYear && o.Slug == selectedChampionshipSlug)?.Name;
 
         var selectedDivisionName = divisionOptions
             .FirstOrDefault(o => o.Slug == selectedDivisionSlug)?.Name;

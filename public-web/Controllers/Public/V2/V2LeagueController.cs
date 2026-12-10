@@ -60,17 +60,21 @@ public class V2LeagueController : Controller
         if (!stayOnResumen
             && !string.Equals(nav.DefaultSectionKey, LeagueSectionNavigator.Resumen, StringComparison.Ordinal))
         {
-            // Finished seasons without champions land on Posiciones; pick a real division so
-            // humans don't hit the NoIndex division gate that crawlers already skip.
-            var redirectDivision = division;
-            if (string.IsNullOrWhiteSpace(redirectDivision)
-                && string.Equals(nav.DefaultSectionKey, LeagueSectionNavigator.Posiciones, StringComparison.Ordinal)
+            // Sections that require a division hit MissingDivisionGate (NoIndex) without one.
+            // Pick the first season division so humans land on real content, like crawlers do.
+            var redirectDivision = string.IsNullOrWhiteSpace(division) || division == "all" ? null : division;
+            var needsDivision = nav.DefaultSectionKey is LeagueSectionNavigator.Posiciones
+                or LeagueSectionNavigator.Fixture
+                or LeagueSectionNavigator.Resultados
+                or LeagueSectionNavigator.Predicciones;
+            if (redirectDivision == null
+                && needsDivision
                 && selectedSeason?.Divisions.Count > 0)
             {
                 redirectDivision = selectedSeason.Divisions[0].Slug;
             }
 
-            var target = string.IsNullOrWhiteSpace(redirectDivision) || redirectDivision == division
+            var target = redirectDivision == null || string.Equals(redirectDivision, division, StringComparison.OrdinalIgnoreCase)
                 ? nav.Sections.FirstOrDefault(section => section.Key == nav.DefaultSectionKey)?.Href
                 : null;
             target ??= LeagueSectionNavigator.BuildHref(slug, nav.DefaultSectionKey, seasonSlug, redirectDivision,
@@ -186,16 +190,15 @@ public class V2LeagueController : Controller
         if (league == null) return NotFound();
 
         var meta = await _leagueService.GetLeagueMetaAsync(slug);
-        var navTask = BuildLeagueNavAsync(slug, meta, null, null);
+        ViewBag.LeagueNav = await BuildLeagueNavAsync(slug, meta, null, null);
         var detailTask = _leagueService.GetChampionDetailAsync(slug, year, championshipSlug, divisionSlug);
         var heroTask = ApplySeasonHeroStatsAsync(slug, meta, null);
-        await Task.WhenAll(navTask, detailTask, heroTask);
+        await Task.WhenAll(detailTask, heroTask);
         var model = await detailTask;
         if (model == null) return NotFound();
 
         ViewBag.League = league;
         ViewBag.Seasons = meta;
-        ViewBag.LeagueNav = await navTask;
         ViewBag.V2ActiveNav = "ligas";
         ViewBag.V2LeagueTab = "campeones";
         ViewBag.LeagueSlug = league.Slug;
