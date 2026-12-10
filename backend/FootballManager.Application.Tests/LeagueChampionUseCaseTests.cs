@@ -467,6 +467,11 @@ public class LeagueChampionUseCaseTests
 
         public Task UnlinkDivisionAsync(Guid divisionId, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
+
+        public void PreparePhotoSave(LeagueChampion champion, IEnumerable<LeagueChampionPhoto> newPhotos)
+        {
+            // No-op for the in-memory fake.
+        }
     }
 
     private sealed class FakeTeamRepository : ITeamRepository

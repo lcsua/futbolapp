@@ -47,10 +47,22 @@ public class V2LeagueController : Controller
 
         var calendarTask = LoadFixtureCalendarAsync(slug, seasonSlug, null);
         var standingsTask = _leagueService.GetStandingsAsync(slug, seasonSlug, null);
-        await Task.WhenAll(calendarTask, standingsTask);
+        var navTask = BuildLeagueNavAsync(slug, meta, seasonSlug, division);
+        await Task.WhenAll(calendarTask, standingsTask, navTask);
 
         var calendar = await calendarTask;
         var standings = await standingsTask;
+        var nav = await navTask;
+        ViewBag.LeagueNav = nav;
+
+        // Landing page follows championship phase; direct section URLs stay untouched.
+        if (!string.Equals(nav.DefaultSectionKey, LeagueSectionNavigator.Resumen, StringComparison.Ordinal))
+        {
+            var target = nav.Sections.FirstOrDefault(section => section.Key == nav.DefaultSectionKey)?.Href
+                ?? LeagueSectionNavigator.BuildHref(slug, nav.DefaultSectionKey, seasonSlug, division,
+                    (nav.PreferredChampionYear, nav.PreferredChampionshipSlug, nav.PreferredChampionshipName));
+            return LocalRedirect(Url.Content(target)!);
+        }
 
         var model = LeagueHomeComposer.Compose(
             league,
@@ -101,6 +113,80 @@ public class V2LeagueController : Controller
         await ApplySeasonHeroStatsAsync(slug, meta, season);
 
         return View("~/Views/V2/Information.cshtml", league);
+    }
+
+    /// <summary>Hall of fame — registered titles only. Must be before Team ({slug}/{teamSlug}).</summary>
+    [HttpGet("{slug}/campeones")]
+    public async Task<IActionResult> Champions(
+        string slug,
+        [FromQuery] int? year,
+        [FromQuery] string? championship,
+        [FromQuery] string? division,
+        [FromQuery] string? season)
+    {
+        var league = await _leagueService.GetLeagueBySlugAsync(slug);
+        if (league == null) return NotFound();
+
+        var meta = await _leagueService.GetLeagueMetaAsync(slug);
+        var nav = await BuildLeagueNavAsync(slug, meta, season, division);
+        ViewBag.LeagueNav = nav;
+
+        // Landing on Campeones for a just-finished season should open that edition, not older history.
+        if (!year.HasValue && string.IsNullOrWhiteSpace(championship)
+            && nav.Phase == LeagueSeasonPhase.FinishedWithChampions
+            && nav.PreferredChampionYear.HasValue)
+        {
+            year = nav.PreferredChampionYear;
+            championship = nav.PreferredChampionshipSlug;
+        }
+
+        var pageTask = _leagueService.GetChampionsAsync(slug, year, championship, division);
+        var heroTask = ApplySeasonHeroStatsAsync(slug, meta, season);
+        await Task.WhenAll(pageTask, heroTask);
+        var model = await pageTask ?? new ChampionsPageViewModel
+        {
+            LeagueName = league.Name,
+            LeagueSlug = league.Slug
+        };
+
+        ViewBag.League = league;
+        ViewBag.Seasons = meta;
+        ViewBag.V2ActiveNav = "ligas";
+        ViewBag.V2LeagueTab = "campeones";
+        ViewBag.LeagueSlug = league.Slug;
+        ViewBag.PageLabel = "Campeones";
+
+        return View("~/Views/V2/Champions.cshtml", model);
+    }
+
+    /// <summary>Single title detail — must be registered before Team ({slug}/{teamSlug}).</summary>
+    [HttpGet("{slug}/campeones/{year:int}/{championshipSlug}/{divisionSlug}")]
+    public async Task<IActionResult> ChampionDetail(
+        string slug,
+        int year,
+        string championshipSlug,
+        string divisionSlug)
+    {
+        var league = await _leagueService.GetLeagueBySlugAsync(slug);
+        if (league == null) return NotFound();
+
+        var meta = await _leagueService.GetLeagueMetaAsync(slug);
+        var navTask = BuildLeagueNavAsync(slug, meta, null, null);
+        var detailTask = _leagueService.GetChampionDetailAsync(slug, year, championshipSlug, divisionSlug);
+        var heroTask = ApplySeasonHeroStatsAsync(slug, meta, null);
+        await Task.WhenAll(navTask, detailTask, heroTask);
+        var model = await detailTask;
+        if (model == null) return NotFound();
+
+        ViewBag.League = league;
+        ViewBag.Seasons = meta;
+        ViewBag.LeagueNav = await navTask;
+        ViewBag.V2ActiveNav = "ligas";
+        ViewBag.V2LeagueTab = "campeones";
+        ViewBag.LeagueSlug = league.Slug;
+        ViewBag.PageLabel = "Campeón";
+
+        return View("~/Views/V2/ChampionDetail.cshtml", model);
     }
 
     /// <summary>League results — must be registered before Team ({slug}/{teamSlug}).</summary>
@@ -369,6 +455,7 @@ public class V2LeagueController : Controller
         ViewBag.V2ActiveNav = "ligas";
         ViewBag.V2TeamTab = activeTab;
         ViewBag.V2Summary = summary;
+        ViewBag.TeamHonours = await _leagueService.GetTeamHonoursAsync(slug, teamSlug);
         await AttachProjectionAsync(slug, teamSlug, season, summary);
         if (summary.NextMatches.FirstOrDefault() is { } nextMatch)
             ViewBag.UpcomingPreview = await _previewService.BuildCardAsync(summary, nextMatch);
@@ -547,7 +634,8 @@ public class V2LeagueController : Controller
 
         var standingsTask = _leagueService.GetStandingsAsync(slug, resolvedSlug, null);
         var calendarTask = LoadFixtureCalendarAsync(slug, resolvedSlug, null);
-        await Task.WhenAll(standingsTask, calendarTask);
+        var navTask = BuildLeagueNavAsync(slug, meta, resolvedSlug, Request.Query["division"].ToString());
+        await Task.WhenAll(standingsTask, calendarTask, navTask);
 
         ViewBag.SeasonName ??= selectedSeason?.Name;
         ViewBag.SeasonSlug ??= selectedSeason?.Slug;
@@ -555,6 +643,47 @@ public class V2LeagueController : Controller
             selectedSeason?.Divisions?.Count ?? 0,
             LeagueHomeComposer.CountUniqueTeams(await standingsTask),
             await calendarTask);
+        ViewBag.LeagueNav ??= await navTask;
+    }
+
+    private async Task<LeagueNavContext> BuildLeagueNavAsync(
+        string slug,
+        List<SeasonViewModel> meta,
+        string? seasonSlug,
+        string? division)
+    {
+        var season = meta.FirstOrDefault(s =>
+                         !string.IsNullOrWhiteSpace(seasonSlug)
+                         && string.Equals(s.Slug, seasonSlug, StringComparison.OrdinalIgnoreCase))
+            ?? meta.FirstOrDefault(s => s.IsActive)
+            ?? meta.FirstOrDefault();
+
+        var hasStarted = false;
+        var hasChampions = false;
+        ChampionsPageViewModel? champions = null;
+
+        if (season != null)
+        {
+            if (season.IsActive)
+            {
+                var standings = await _leagueService.GetStandingsAsync(slug, season.Slug, null);
+                hasStarted = LeagueSectionNavigator.HasStarted(standings);
+            }
+            else
+            {
+                var year = LeagueSectionNavigator.ResolveSeasonYear(season);
+                champions = await _leagueService.GetChampionsAsync(slug, year);
+                hasChampions = LeagueSectionNavigator.SeasonHasRegisteredChampions(season, champions);
+            }
+        }
+
+        return LeagueSectionNavigator.Build(
+            slug,
+            season,
+            hasStarted,
+            hasChampions,
+            string.IsNullOrWhiteSpace(division) || division == "all" ? null : division,
+            champions);
     }
 
     private static bool IsReservedTeamSlug(string teamSlug) =>
@@ -566,5 +695,6 @@ public class V2LeagueController : Controller
         teamSlug.Equals("fixture", StringComparison.OrdinalIgnoreCase) ||
         teamSlug.Equals("informacion", StringComparison.OrdinalIgnoreCase) ||
         teamSlug.Equals("simulador", StringComparison.OrdinalIgnoreCase) ||
-        teamSlug.Equals("predicciones", StringComparison.OrdinalIgnoreCase);
+        teamSlug.Equals("predicciones", StringComparison.OrdinalIgnoreCase) ||
+        teamSlug.Equals("campeones", StringComparison.OrdinalIgnoreCase);
 }

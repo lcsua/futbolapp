@@ -1,0 +1,44 @@
+@model PublicWeb.Models.Public.TeamHonoursViewModel
+@{
+    if (Model == null || Model.TitleCount <= 0)
+    {
+        return;
+    }
+
+    var leagueSlug = Model.LeagueSlug;
+    var salonHref = Url.Content($"~/ligas/{leagueSlug}/campeones");
+}
+<section class="v2-dash-card v2-team-honours" aria-labelledby="team-honours">
+    <h2 id="team-honours" class="v2-section-title">
+        <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
+        Palmarés
+    </h2>
+    <p class="v2-team-honours__count">
+        @Model.TitleCount @(Model.TitleCount == 1 ? "título registrado" : "títulos registrados")
+    </p>
+    <ul class="v2-team-honours__list">
+        @foreach (var title in Model.Titles)
+        {
+            var href = Url.Content("~" + title.DetailPath);
+            <li>
+                <a class="v2-team-honours__item" href="@href">
+                    <span>
+                        <strong>@title.ChampionshipName @title.Year</strong>
+                        <span>@title.DivisionName</span>
+                    </span>
+                    @if (title.IsCurrent)
+                    {
+                        <span class="v2-team-honours__badge">Vigente</span>
+                    }
+                    else
+                    {
+                        <span class="v2-team-honours__badge">Campeón</span>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+    <p class="v2-dash-note" style="margin-top:0.85rem">
+        <a class="v2-dash-link" href="@salonHref">Ver salón de campeones</a>
+    </p>
+</section>

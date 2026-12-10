@@ -15,6 +15,15 @@ public class SitemapLeagueDto
     public string Slug { get; set; } = string.Empty;
     public DateTime? UpdatedAtUtc { get; set; }
     public List<SitemapTeamDto> Teams { get; set; } = new();
+    public List<SitemapChampionDto> Champions { get; set; } = new();
+}
+
+public class SitemapChampionDto
+{
+    public int Year { get; set; }
+    public string ChampionshipSlug { get; set; } = string.Empty;
+    public string DivisionSlug { get; set; } = string.Empty;
+    public DateTime? UpdatedAtUtc { get; set; }
 }
 
 public class SitemapTeamDto

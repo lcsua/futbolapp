@@ -83,7 +83,10 @@ namespace FootballManager.Infrastructure.Persistence.Configurations
                 .HasForeignKey(p => p.LeagueChampionId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            builder.Navigation(e => e.Photos).UsePropertyAccessMode(PropertyAccessMode.Field);
+            // Field access is required so AddPhotos/_photos.Add is detected as Insert, not Update.
+            builder.Navigation(e => e.Photos)
+                .HasField("_photos")
+                .UsePropertyAccessMode(PropertyAccessMode.Field);
         }
     }
 }

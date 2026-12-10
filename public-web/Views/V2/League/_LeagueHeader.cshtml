@@ -6,7 +6,8 @@
     var leagueSlug = ViewBag.LeagueSlug as string ?? league?.Slug ?? "";
     var hasLogo = !string.IsNullOrWhiteSpace(league?.LogoUrl);
     var initials = PublicWeb.Helpers.TeamDisplayHelper.GetInitials(league?.Name);
-    var h1 = ViewBag.SeoH1 as string ?? league?.Name ?? "Liga";
+    // Always keep the league name in the public header, even when SEO H1 is section-specific.
+    var h1 = league?.Name ?? ViewBag.SeoH1 as string ?? "Liga";
     var logoAlt = league != null ? $"Logo {league.Name}" : "Logo de la liga";
     var stats = ViewBag.LeagueHeroStats as PublicWeb.Models.Public.LeagueHeroStatsViewModel;
     var location = league?.Country;

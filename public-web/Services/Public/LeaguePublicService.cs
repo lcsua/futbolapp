@@ -293,4 +293,93 @@ public class LeaguePublicService
 
         return new();
     }
+
+    public async Task<ChampionsPageViewModel?> GetChampionsAsync(
+        string leagueSlug,
+        int? year = null,
+        string? championship = null,
+        string? division = null,
+        Guid? teamId = null)
+    {
+        var parts = new List<string>();
+        if (year.HasValue) parts.Add($"year={year.Value}");
+        if (!string.IsNullOrWhiteSpace(championship)) parts.Add("championship=" + Uri.EscapeDataString(championship.Trim()));
+        if (!string.IsNullOrWhiteSpace(division)) parts.Add("division=" + Uri.EscapeDataString(division.Trim()));
+        if (teamId.HasValue) parts.Add("teamId=" + teamId.Value);
+        var query = parts.Count == 0 ? string.Empty : "?" + string.Join("&", parts);
+        var cacheKey = $"campeones_{leagueSlug}_{year?.ToString() ?? "default"}_{championship ?? "all"}_{division ?? "all"}_{teamId?.ToString() ?? "any"}";
+        if (_cache.TryGetValue(cacheKey, out ChampionsPageViewModel? cached) && cached != null)
+            return cached;
+
+        try
+        {
+            var client = _httpClientFactory.CreateClient("ChampionsApi");
+            var model = await client.GetFromJsonAsync<ChampionsPageViewModel>($"liga/{leagueSlug}/campeones{query}");
+            if (model != null)
+            {
+                _cache.Set(cacheKey, model, TimeSpan.FromMinutes(5));
+                return model;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error calling backend API for champions in league {Slug}", leagueSlug);
+        }
+
+        return null;
+    }
+
+    public async Task<ChampionDetailViewModel?> GetChampionDetailAsync(
+        string leagueSlug,
+        int year,
+        string championshipSlug,
+        string divisionSlug)
+    {
+        var cacheKey = $"campeon_{leagueSlug}_{year}_{championshipSlug}_{divisionSlug}";
+        if (_cache.TryGetValue(cacheKey, out ChampionDetailViewModel? cached) && cached != null)
+            return cached;
+
+        try
+        {
+            var client = _httpClientFactory.CreateClient("ChampionsApi");
+            var path = $"liga/{leagueSlug}/campeones/{year}/{Uri.EscapeDataString(championshipSlug)}/{Uri.EscapeDataString(divisionSlug)}";
+            var model = await client.GetFromJsonAsync<ChampionDetailViewModel>(path);
+            if (model != null)
+            {
+                _cache.Set(cacheKey, model, TimeSpan.FromMinutes(5));
+                return model;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error calling backend API for champion detail in league {Slug}", leagueSlug);
+        }
+
+        return null;
+    }
+
+    public async Task<TeamHonoursViewModel?> GetTeamHonoursAsync(string leagueSlug, string teamSlug)
+    {
+        var cacheKey = $"palmares_{leagueSlug}_{teamSlug}";
+        if (_cache.TryGetValue(cacheKey, out TeamHonoursViewModel? cached) && cached != null)
+            return cached;
+
+        try
+        {
+            var client = _httpClientFactory.CreateClient("ChampionsApi");
+            var model = await client.GetFromJsonAsync<TeamHonoursViewModel>(
+                $"liga/{leagueSlug}/equipo/{Uri.EscapeDataString(teamSlug)}/palmares");
+            if (model != null)
+            {
+                _cache.Set(cacheKey, model, TimeSpan.FromMinutes(5));
+                return model;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error calling backend API for team honours in league {Slug}", leagueSlug);
+        }
+
+        return null;
+    }
 }

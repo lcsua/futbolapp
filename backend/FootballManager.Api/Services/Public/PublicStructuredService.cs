@@ -188,6 +188,42 @@ public class PublicStructuredService
                 .OrderBy(x => x.Slug)
                 .ToList());
 
+        var champions = await _db.LeagueChampions
+            .AsNoTracking()
+            .Where(c => leagueIds.Contains(c.LeagueId) && c.DeletedAt == null)
+            .Select(c => new
+            {
+                c.LeagueId,
+                c.Year,
+                c.ChampionshipName,
+                c.DivisionName,
+                c.UpdatedAt,
+                c.WonAt
+            })
+            .ToListAsync(cancellationToken);
+
+        var championsByLeague = champions
+            .GroupBy(c => c.LeagueId)
+            .ToDictionary(
+                g => g.Key,
+                g => g
+                    .Select(c => new SitemapChampionDto
+                    {
+                        Year = c.Year,
+                        ChampionshipSlug = PublicChampionsComposer.Normalize(c.ChampionshipName),
+                        DivisionSlug = PublicChampionsComposer.Normalize(c.DivisionName),
+                        UpdatedAtUtc = c.UpdatedAt == default
+                            ? (c.WonAt.HasValue ? c.WonAt.Value.ToDateTime(TimeOnly.MinValue) : null)
+                            : c.UpdatedAt
+                    })
+                    .Where(c => !string.IsNullOrWhiteSpace(c.ChampionshipSlug) && !string.IsNullOrWhiteSpace(c.DivisionSlug))
+                    .GroupBy(c => $"{c.Year}|{c.ChampionshipSlug}|{c.DivisionSlug}", StringComparer.OrdinalIgnoreCase)
+                    .Select(gg => gg.OrderByDescending(x => x.UpdatedAtUtc).First())
+                    .OrderByDescending(c => c.Year)
+                    .ThenBy(c => c.ChampionshipSlug, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(c => c.DivisionSlug, StringComparer.OrdinalIgnoreCase)
+                    .ToList());
+
         var fixtures = await _db.Set<Fixture>()
             .AsNoTracking()
             .Where(f => leagueIds.Contains(f.LeagueId) &&
@@ -235,7 +271,10 @@ public class PublicStructuredService
                         Slug = t.Slug,
                         UpdatedAtUtc = t.UpdatedAt == default ? null : t.UpdatedAt
                     }).ToList()
-                    : new List<SitemapTeamDto>()
+                    : new List<SitemapTeamDto>(),
+                Champions = championsByLeague.TryGetValue(l.Id, out var leagueChampions)
+                    ? leagueChampions
+                    : new List<SitemapChampionDto>()
             }).ToList(),
             Matches = matchDtos
         };
@@ -1231,5 +1270,130 @@ public class PublicStructuredService
         if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
             return null;
         return uri.ToString();
+    }
+
+    public async Task<LeagueChampionsPagePublicDto?> GetLeagueChampionsAsync(
+        string leagueSlug,
+        int? year,
+        string? championship,
+        string? division,
+        Guid? teamId,
+        CancellationToken cancellationToken = default)
+    {
+        var league = await GetLeagueIfPublicAsync(leagueSlug, cancellationToken);
+        if (league == null) return null;
+
+        var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
+        return PublicChampionsComposer.ComposePage(
+            league,
+            all,
+            year,
+            championship,
+            division,
+            teamId,
+            team => MapTeamDto(team, league.Slug));
+    }
+
+    public async Task<LeagueChampionDetailPublicDto?> GetLeagueChampionDetailAsync(
+        string leagueSlug,
+        int year,
+        string championshipSlug,
+        string divisionSlug,
+        CancellationToken cancellationToken = default)
+    {
+        var league = await GetLeagueIfPublicAsync(leagueSlug, cancellationToken);
+        if (league == null) return null;
+
+        var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
+        var campaign = await TryBuildChampionCampaignAsync(league, all, year, championshipSlug, divisionSlug, cancellationToken);
+        return PublicChampionsComposer.ComposeDetail(
+            league,
+            all,
+            year,
+            championshipSlug,
+            divisionSlug,
+            team => MapTeamDto(team, league.Slug),
+            campaign);
+    }
+
+    public async Task<TeamHonoursPublicDto?> GetTeamHonoursAsync(
+        string leagueSlug,
+        string teamSlug,
+        CancellationToken cancellationToken = default)
+    {
+        var league = await GetLeagueIfPublicAsync(leagueSlug, cancellationToken);
+        if (league == null) return null;
+
+        var team = await ResolveTeamAsync(league.Id, teamSlug, cancellationToken);
+        if (team == null) return null;
+
+        var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
+        return PublicChampionsComposer.ComposeHonours(
+            league,
+            all,
+            team.Id,
+            t => MapTeamDto(t, league.Slug));
+    }
+
+    private async Task<List<LeagueChampion>> LoadLeagueChampionsAsync(Guid leagueId, CancellationToken cancellationToken)
+    {
+        return await _db.LeagueChampions
+            .AsNoTracking()
+            .Include(c => c.Team)
+                .ThenInclude(t => t.Club)
+            .Include(c => c.Photos)
+            .Where(c => c.LeagueId == leagueId && c.DeletedAt == null)
+            .OrderByDescending(c => c.Year)
+            .ThenByDescending(c => c.WonAt)
+            .ThenBy(c => c.ChampionshipName)
+            .ThenBy(c => c.DivisionName)
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task<LeagueChampionCampaignPublicDto?> TryBuildChampionCampaignAsync(
+        League league,
+        IReadOnlyList<LeagueChampion> all,
+        int year,
+        string championshipSlug,
+        string divisionSlug,
+        CancellationToken cancellationToken)
+    {
+        var targetChamp = PublicChampionsComposer.Normalize(championshipSlug);
+        var targetDiv = PublicChampionsComposer.Normalize(divisionSlug);
+        var champion = all.FirstOrDefault(c =>
+            c.Year == year
+            && PublicChampionsComposer.Normalize(c.ChampionshipName) == targetChamp
+            && PublicChampionsComposer.Normalize(c.DivisionName) == targetDiv);
+
+        if (champion?.SeasonId == null || champion.DivisionId == null)
+            return null;
+
+        var season = await _db.Set<Season>()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == champion.SeasonId.Value && s.LeagueId == league.Id && s.IsPublic, cancellationToken);
+        if (season == null)
+            return null;
+
+        var standings = await _getStandingsUseCase.ExecuteAsync(
+            new GetStandingsRequest { LeagueId = league.Id, SeasonId = season.Id, IsPublic = true },
+            cancellationToken);
+
+        var row = standings.Divisions
+            .FirstOrDefault(d => d.DivisionId == champion.DivisionId.Value)
+            ?.Standings
+            .FirstOrDefault(t => t.TeamId == champion.TeamId);
+
+        if (row == null || row.Played <= 0)
+            return null;
+
+        return new LeagueChampionCampaignPublicDto
+        {
+            Played = row.Played,
+            Points = row.Points,
+            Wins = row.Wins,
+            Draws = row.Draws,
+            Losses = row.Losses,
+            GoalsFor = row.GoalsFor
+        };
     }
 }

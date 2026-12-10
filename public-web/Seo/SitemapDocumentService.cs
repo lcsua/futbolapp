@@ -96,6 +96,7 @@ public sealed class SitemapDocumentService
                 list.Add(new SitemapUrlEntry { Loc = _urls.LeagueStandings(league.Slug), LastMod = leagueMod });
                 list.Add(new SitemapUrlEntry { Loc = _urls.LeaguePredictions(league.Slug), LastMod = leagueMod });
                 list.Add(new SitemapUrlEntry { Loc = _urls.LeagueResults(league.Slug), LastMod = leagueMod });
+                list.Add(new SitemapUrlEntry { Loc = _urls.LeagueChampions(league.Slug), LastMod = leagueMod });
                 list.Add(new SitemapUrlEntry { Loc = _urls.LeagueInformation(league.Slug), LastMod = leagueMod });
 
                 foreach (var team in league.Teams ?? new())
@@ -105,6 +106,26 @@ public sealed class SitemapDocumentService
                     {
                         Loc = _urls.Team(league.Slug, team.Slug),
                         LastMod = team.UpdatedAtUtc ?? leagueMod
+                    });
+                }
+
+                foreach (var champion in league.Champions ?? new())
+                {
+                    if (champion.Year <= 0
+                        || string.IsNullOrWhiteSpace(champion.ChampionshipSlug)
+                        || string.IsNullOrWhiteSpace(champion.DivisionSlug))
+                    {
+                        continue;
+                    }
+
+                    list.Add(new SitemapUrlEntry
+                    {
+                        Loc = _urls.LeagueChampionDetail(
+                            league.Slug,
+                            champion.Year,
+                            champion.ChampionshipSlug,
+                            champion.DivisionSlug),
+                        LastMod = champion.UpdatedAtUtc ?? leagueMod
                     });
                 }
             }
@@ -184,11 +205,20 @@ public sealed class SitemapDocumentService
         public string Slug { get; set; } = "";
         public DateTime? UpdatedAtUtc { get; set; }
         public List<BackendSitemapTeamDto> Teams { get; set; } = new();
+        public List<BackendSitemapChampionDto> Champions { get; set; } = new();
     }
 
     private sealed class BackendSitemapTeamDto
     {
         public string Slug { get; set; } = "";
+        public DateTime? UpdatedAtUtc { get; set; }
+    }
+
+    private sealed class BackendSitemapChampionDto
+    {
+        public int Year { get; set; }
+        public string ChampionshipSlug { get; set; } = "";
+        public string DivisionSlug { get; set; } = "";
         public DateTime? UpdatedAtUtc { get; set; }
     }
 

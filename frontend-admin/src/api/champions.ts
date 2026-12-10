@@ -113,14 +113,25 @@ export function validateChampionImage(file: File): 'ads.images.invalidFormat' | 
   return null
 }
 
-function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('No se pudo preparar la fotografía.'))),
-      'image/jpeg',
+      type,
       quality,
     )
   })
+}
+
+function supportsCanvasWebp(): boolean {
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1
+    canvas.height = 1
+    return canvas.toDataURL('image/webp').startsWith('data:image/webp')
+  } catch {
+    return false
+  }
 }
 
 function drawFitted(source: CanvasImageSource, sourceWidth: number, sourceHeight: number, maxEdge: number) {
@@ -141,20 +152,23 @@ function drawFitted(source: CanvasImageSource, sourceWidth: number, sourceHeight
 export async function shrinkChampionPhoto(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   try {
+    const preferWebp = supportsCanvasWebp()
+    const mime = preferWebp ? 'image/webp' : 'image/jpeg'
+    const extension = preferWebp ? 'webp' : 'jpg'
     let maxEdge = CHAMPION_PHOTO_MAX_EDGE
     let quality = 0.82
-    let blob = await canvasToJpeg(drawFitted(bitmap, bitmap.width, bitmap.height, maxEdge), quality)
+    let blob = await canvasToBlob(drawFitted(bitmap, bitmap.width, bitmap.height, maxEdge), mime, quality)
     while (blob.size > CHAMPION_PHOTO_TARGET_BYTES && (quality > 0.5 || maxEdge > 640)) {
       if (quality > 0.5) quality = Math.round((quality - 0.08) * 100) / 100
       else {
         maxEdge = Math.round(maxEdge * 0.75)
         quality = 0.72
       }
-      blob = await canvasToJpeg(drawFitted(bitmap, bitmap.width, bitmap.height, maxEdge), quality)
+      blob = await canvasToBlob(drawFitted(bitmap, bitmap.width, bitmap.height, maxEdge), mime, quality)
     }
 
     const base = file.name.replace(/\.[^.]+$/, '').trim() || 'foto'
-    return new File([blob], `${base}.jpg`, { type: 'image/jpeg', lastModified: Date.now() })
+    return new File([blob], `${base}.${extension}`, { type: mime, lastModified: Date.now() })
   } finally {
     bitmap.close()
   }

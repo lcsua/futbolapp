@@ -4,55 +4,56 @@
         ?? (ViewBag.League as PublicWeb.Models.Public.LeagueViewModel)?.Slug
         ?? "";
     var active = ViewBag.V2LeagueTab as string ?? "";
-    var season = ViewBag.SeasonSlug as string;
     var division = ViewBag.Division as string;
     if (string.IsNullOrWhiteSpace(division))
         division = Context.Request.Query["division"].ToString();
 
-    string Tab(string section) => Url.Content(PublicWeb.Helpers.LeagueLinks.Section(
-        leagueSlug,
-        section,
-        season,
-        string.IsNullOrWhiteSpace(section) ? null : division))!;
+    var nav = ViewBag.LeagueNav as PublicWeb.Helpers.LeagueNavContext;
+    IReadOnlyList<PublicWeb.Helpers.LeagueNavSection> sections;
+    if (nav?.Sections?.Count > 0)
+    {
+        sections = nav.Sections;
+    }
+    else
+    {
+        // Fallback when a page did not assign LeagueNav yet.
+        sections = PublicWeb.Helpers.LeagueSectionNavigator
+            .Build(leagueSlug, null, hasStarted: true, hasRegisteredChampions: false, division)
+            .Sections;
+    }
 }
-@if (!string.IsNullOrWhiteSpace(leagueSlug))
+@if (!string.IsNullOrWhiteSpace(leagueSlug) && sections.Count > 0)
 {
-    <nav class="v2-tabs v2-league-tabs" aria-label="Secciones de la liga">
-        <a class="v2-tabs__link @(active == "resumen" ? "is-active" : null)"
-           href="@Tab("")"
-           aria-current="@(active == "resumen" ? "page" : null)">
-            <span class="v2-ui-icon v2-ui-icon--home" aria-hidden="true"></span>
-            <span>Resumen</span>
-        </a>
-        <a class="v2-tabs__link @(active == "fixture" ? "is-active" : null)"
-           href="@Tab("fixture")"
-           aria-current="@(active == "fixture" ? "page" : null)">
-            <span class="v2-ui-icon v2-ui-icon--calendar" aria-hidden="true"></span>
-            <span>Fixture</span>
-        </a>
-        <a class="v2-tabs__link @(active == "posiciones" ? "is-active" : null)"
-           href="@Tab("posiciones")"
-           aria-current="@(active == "posiciones" ? "page" : null)">
-            <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
-            <span>Posiciones</span>
-        </a>
-        <a class="v2-tabs__link @(active == "predicciones" ? "is-active" : null)"
-           href="@Tab("predicciones")"
-           aria-current="@(active == "predicciones" ? "page" : null)">
-            <span class="v2-ui-icon v2-ui-icon--simulate" aria-hidden="true"></span>
-            <span>Predicciones</span>
-        </a>
-        <a class="v2-tabs__link @(active == "resultados" ? "is-active" : null)"
-           href="@Tab("resultados")"
-           aria-current="@(active == "resultados" ? "page" : null)">
-            <span class="v2-ui-icon v2-ui-icon--results" aria-hidden="true"></span>
-            <span>Resultados</span>
-        </a>
-        <a class="v2-tabs__link @(active == "informacion" ? "is-active" : null)"
-           href="@Tab("informacion")"
-           aria-current="@(active == "informacion" ? "page" : null)">
-            <span class="v2-ui-icon v2-ui-icon--info" aria-hidden="true"></span>
-            <span>Información</span>
-        </a>
-    </nav>
+    <div class="v2-league-sections" data-v2-league-sections>
+        <div class="v2-league-tabs-shell" data-v2-chip-scroller>
+            <button type="button"
+                    class="v2-home-chips-scroller__btn v2-home-chips-scroller__btn--prev v2-league-tabs-shell__btn"
+                    data-v2-carousel-prev
+                    aria-label="Ver secciones anteriores"
+                    hidden>
+                <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
+            </button>
+            <nav class="v2-tabs v2-league-tabs" aria-label="Secciones de la liga" data-v2-carousel-track data-v2-league-tabs>
+                @foreach (var item in sections)
+                {
+                    var isActive = item.Key == active;
+                    <a class="v2-tabs__link @(isActive ? "is-active" : null) @(item.IsChampions ? "v2-tabs__link--champions" : null)"
+                       href="@Url.Content(item.Href)"
+                       aria-current="@(isActive ? "page" : null)"
+                       data-v2-league-tab
+                       data-section="@item.Key">
+                        <span class="v2-ui-icon v2-ui-icon--@item.Icon @(item.IsChampions ? "v2-ui-icon--trophy-gold" : null)" aria-hidden="true"></span>
+                        <span>@item.Label</span>
+                    </a>
+                }
+            </nav>
+            <button type="button"
+                    class="v2-home-chips-scroller__btn v2-home-chips-scroller__btn--next v2-league-tabs-shell__btn"
+                    data-v2-carousel-next
+                    aria-label="Ver más secciones"
+                    hidden>
+                <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
+            </button>
+        </div>
+    </div>
 }

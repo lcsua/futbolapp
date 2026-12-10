@@ -43,6 +43,9 @@ public sealed class SeoUrlBuilder
     public string LeagueSimulator(string leagueSlug) => Absolute($"/ligas/{leagueSlug}/simulador");
     public string LeaguePredictions(string leagueSlug) => Absolute($"/ligas/{leagueSlug}/predicciones");
     public string LeagueResults(string leagueSlug) => Absolute($"/ligas/{leagueSlug}/resultados");
+    public string LeagueChampions(string leagueSlug) => Absolute($"/ligas/{leagueSlug}/campeones");
+    public string LeagueChampionDetail(string leagueSlug, int year, string championshipSlug, string divisionSlug)
+        => Absolute($"/ligas/{leagueSlug}/campeones/{year}/{championshipSlug}/{divisionSlug}");
     public string LeagueInformation(string leagueSlug) => Absolute($"/ligas/{leagueSlug}/informacion");
     public string Team(string leagueSlug, string teamSlug) => Absolute($"/ligas/{leagueSlug}/{teamSlug}");
     public string Match(string matchSlug) => Absolute($"/partido/{matchSlug}");
