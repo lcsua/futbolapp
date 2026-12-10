@@ -36,6 +36,13 @@ type ChampionPhotoGalleryProps = {
   onError: (message: string) => void
 }
 
+/** Prefer thumb, but never use poisoned file:/// URLs from older Windows Uri bugs. */
+function safeChampionPhotoSrc(photo: ChampionPhoto): string {
+  const thumb = photo.thumbUrl?.trim()
+  if (thumb && !thumb.toLowerCase().startsWith('file:')) return thumb
+  return photo.imageUrl
+}
+
 export function ChampionPhotoGallery({
   photos,
   disabled,
@@ -209,8 +216,15 @@ function SortableChampionPhoto({
     >
       <Box
         component="img"
-        src={photo.thumbUrl || photo.imageUrl}
+        src={safeChampionPhotoSrc(photo)}
         alt={caption || t('champions.photos.alt')}
+        onError={(e) => {
+          const img = e.currentTarget
+          const full = photo.imageUrl?.trim()
+          if (full && !full.toLowerCase().startsWith('file:') && img.getAttribute('src') !== full) {
+            img.setAttribute('src', full)
+          }
+        }}
         sx={{ width: 88, height: 88, objectFit: 'cover', borderRadius: 1, bgcolor: 'action.hover' }}
       />
       <Box sx={{ minWidth: 0 }}>

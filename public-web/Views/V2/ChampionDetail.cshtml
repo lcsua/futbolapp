@@ -53,7 +53,7 @@
         <div class="v2-champion-detail__row">
             <div class="v2-champion-detail__badge">
                 @{
-                    ViewData["BadgeSize"] = "featured";
+                    ViewData["BadgeSize"] = "hero";
                     ViewData["BadgePlain"] = true;
                     ViewData["BadgeDecorative"] = false;
                     ViewData["PreferFullLogo"] = true;
@@ -64,10 +64,7 @@
             <div class="v2-champion-detail__copy">
                 <p class="v2-champion-detail__eyebrow">@contextLabel</p>
                 <h2 class="v2-champion-detail__name">@Model.Team.Name</h2>
-                <p class="v2-champion-detail__crown">
-                    <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
-                    ¡Campeón!
-                </p>
+                <p class="v2-champion-detail__crown">¡Dale Campeón!</p>
                 @if (!string.IsNullOrWhiteSpace(wonAtLabel))
                 {
                     <p class="v2-champion-detail__wonat">
@@ -77,7 +74,15 @@
                 }
             </div>
             <div class="v2-champion-detail__emblem" aria-hidden="true">
-                <span class="v2-ui-icon v2-ui-icon--trophy v2-champion-detail__trophy"></span>
+                <span class="v2-champions-hero__trophy-glow"></span>
+                <span class="v2-champions-hero__particles"></span>
+                <img class="v2-champions-hero__trophy-img v2-champion-detail__trophy-img"
+                     src="~/assets/miliga-ui/champions/salon-trophy.webp"
+                     alt=""
+                     width="48"
+                     height="75"
+                     decoding="async"
+                     asp-append-version="true" />
             </div>
         </div>
         <div class="v2-champion-detail__actions">
@@ -157,11 +162,14 @@
 
 <dialog class="v2-champion-lightbox" data-v2-champion-lightbox aria-label="Fotografía ampliada">
     <button type="button" class="v2-champion-lightbox__close" data-v2-champion-lightbox-close aria-label="Cerrar">×</button>
+    <button type="button" class="v2-champion-lightbox__nav v2-champion-lightbox__nav--prev" data-v2-champion-lightbox-prev aria-label="Foto anterior">‹</button>
+    <button type="button" class="v2-champion-lightbox__nav v2-champion-lightbox__nav--next" data-v2-champion-lightbox-next aria-label="Foto siguiente">›</button>
     <img alt="" data-v2-champion-lightbox-image />
+    <p class="v2-champion-lightbox__counter" data-v2-champion-lightbox-counter hidden></p>
     <p class="v2-champion-lightbox__caption" data-v2-champion-lightbox-caption hidden></p>
 </dialog>
 
 @section Scripts {
-    <script src="~/js/vendor/confetti.browser.min.js" defer></script>
-    <script src="~/js/v2/champions.js" defer></script>
+    <script src="~/js/vendor/confetti.browser.min.js" asp-append-version="true"></script>
+    <script src="~/js/v2/champions.js" asp-append-version="true"></script>
 }
