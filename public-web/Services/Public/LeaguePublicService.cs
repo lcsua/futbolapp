@@ -303,11 +303,13 @@ public class LeaguePublicService
     {
         var parts = new List<string>();
         if (year.HasValue) parts.Add($"year={year.Value}");
-        if (!string.IsNullOrWhiteSpace(championship)) parts.Add("championship=" + Uri.EscapeDataString(championship.Trim()));
-        if (!string.IsNullOrWhiteSpace(division)) parts.Add("division=" + Uri.EscapeDataString(division.Trim()));
+        var champ = string.IsNullOrWhiteSpace(championship) ? null : championship.Trim();
+        var div = string.IsNullOrWhiteSpace(division) ? null : division.Trim();
+        if (!string.IsNullOrWhiteSpace(champ)) parts.Add("championship=" + Uri.EscapeDataString(champ));
+        if (!string.IsNullOrWhiteSpace(div)) parts.Add("division=" + Uri.EscapeDataString(div));
         if (teamId.HasValue) parts.Add("teamId=" + teamId.Value);
         var query = parts.Count == 0 ? string.Empty : "?" + string.Join("&", parts);
-        var cacheKey = $"campeones_{leagueSlug}_{year?.ToString() ?? "default"}_{championship ?? "all"}_{division ?? "all"}_{teamId?.ToString() ?? "any"}";
+        var cacheKey = $"campeones_{leagueSlug}_{year?.ToString() ?? "default"}_{(champ?.ToLowerInvariant() ?? "all")}_{(div?.ToLowerInvariant() ?? "all")}_{teamId?.ToString() ?? "any"}";
         if (_cache.TryGetValue(cacheKey, out ChampionsPageViewModel? cached) && cached != null)
             return cached;
 
