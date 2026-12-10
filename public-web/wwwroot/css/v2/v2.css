@@ -8240,22 +8240,7 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   min-width: 0;
 }
 
-.v2-champion-detail__emblem {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 0.55rem;
-}
-
-.v2-champion-detail__trophy {
-  width: 2.2rem;
-  height: 2.2rem;
-  background-color: var(--champ-gold);
-}
-
-.v2-champions-hero__kicker,
-.v2-champion-detail__eyebrow {
+.v2-champions-hero__kicker {
   position: relative;
   margin: 0 0 0.2rem;
   color: var(--champ-gold);
@@ -8273,8 +8258,7 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   font-weight: 800;
 }
 
-.v2-champions-hero__league,
-.v2-champion-detail__league {
+.v2-champions-hero__league {
   position: relative;
   margin: 0.45rem 0 0;
   color: var(--champ-muted);
@@ -8366,15 +8350,6 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
     border-radius: 0.65rem;
     padding: 0.45rem 0.75rem;
   }
-}
-
-.v2-champion-detail__actions {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-top: 1rem;
 }
 
 .v2-champions-toolbar {
@@ -8832,64 +8807,311 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
 
 .v2-champion-detail { margin-bottom: var(--space-6); }
 
+/* Compact individual champion header — horizontal, photo-first scroll. */
+.v2-app a.v2-champion-detail__back,
+.v2-champion-detail__back {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0.55rem;
+  color: #9AA6B2;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.v2-app a.v2-champion-detail__back:hover,
+.v2-app a.v2-champion-detail__back:focus-visible,
+.v2-champion-detail__back:hover { color: var(--champ-gold); }
+
+.v2-champion-detail__hero--compact {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  margin: 0 0 0.75rem;
+  min-height: 10rem; /* ~160px mobile */
+  overflow: hidden;
+}
+
+.v2-champion-detail__hero--compact .v2-champions-hero__glow {
+  inset: -35% 25% auto;
+  height: 8rem;
+}
+
+.v2-champion-detail__ribbon {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 1.85rem;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(
+    135deg,
+    #98701F 0%,
+    #E5BD58 25%,
+    #FFF0B0 50%,
+    #D4A437 75%,
+    #A67C25 100%
+  );
+  color: #211B10;
+  font-size: clamp(0.58rem, 2.4vw, 0.7rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  text-align: center;
+  border-bottom: 1px solid #98701F;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.v2-champion-detail__ribbon::after {
+  content: "";
+  position: absolute;
+  inset: -30% -50%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.18) 46%,
+    rgba(255, 248, 220, 0.72) 50%,
+    rgba(255, 255, 255, 0.22) 54%,
+    transparent 62%
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  opacity: 0;
+}
+
+.v2-champion-detail__row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem 0.85rem;
+  width: 100%;
+  padding: 0.7rem 0.85rem 0.65rem;
+}
+
 .v2-champion-detail__badge {
   position: relative;
   display: grid;
   place-items: center;
-  width: 8.5rem;
-  height: 8.5rem;
-  margin: 0.35rem auto 0.75rem;
+  width: 5.1rem;
+  height: 5.1rem;
+  margin: 0;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(233, 196, 106, 0.32), transparent 70%);
+  background: radial-gradient(circle, rgba(233, 196, 106, 0.34), transparent 70%);
+  flex: 0 0 auto;
 }
 
 .v2-champion-detail__badge::after {
   content: "";
   position: absolute;
-  inset: 0.2rem;
+  inset: 0.12rem;
   border-radius: 999px;
   border: 1px dashed rgba(233, 196, 106, 0.6);
   pointer-events: none;
 }
 
+.v2-champion-detail__badge .v2-team-badge,
+.v2-champion-detail__badge .v2-team-badge img {
+  max-width: 4.2rem;
+  max-height: 4.2rem;
+}
+
+.v2-champion-detail__copy {
+  min-width: 0;
+}
+
+.v2-champion-detail__eyebrow {
+  position: relative;
+  display: none; /* desktop only — mobile uses metallic ribbon */
+  margin: 0 0 0.2rem;
+  color: var(--champ-gold);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
 .v2-champion-detail__name {
   position: relative;
   margin: 0;
-  font-size: clamp(1.55rem, 4.8vw, 2.2rem);
+  font-size: clamp(1.15rem, 4.6vw, 1.45rem);
+  line-height: 1.15;
   font-weight: 800;
 }
 
 .v2-champion-detail__crown {
   position: relative;
-  margin: 0.35rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.28rem 0 0;
   color: var(--champ-gold);
-  font-size: 1.15rem;
+  font-size: 0.92rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+.v2-champion-detail__crown .v2-ui-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  background-color: var(--champ-gold);
+}
+
 .v2-champion-detail__wonat {
   position: relative;
-  margin: 0.55rem 0 0;
-  color: #D7DEE7;
-  font-size: 0.92rem;
-}
-
-.v2-champion-detail__back {
   display: inline-flex;
   align-items: center;
-  color: #D7DEE7;
-  text-decoration: none;
-  font-weight: 600;
+  gap: 0.35rem;
+  margin: 0.28rem 0 0;
+  color: #B7C0CB;
+  font-size: 0.8rem;
 }
 
-.v2-champion-detail__back:hover { color: var(--champ-gold); }
+.v2-champion-detail__wonat .v2-ui-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  background-color: #9AA6B2;
+}
+
+.v2-champion-detail__emblem {
+  position: relative;
+  display: none; /* desktop only */
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  width: 3.6rem;
+  height: 3.6rem;
+  flex: 0 0 auto;
+}
+
+.v2-champion-detail__trophy {
+  width: 2.6rem;
+  height: 2.6rem;
+  background-color: var(--champ-gold);
+  filter: drop-shadow(0 4px 10px rgba(233, 196, 106, 0.35));
+}
+
+.v2-champion-detail__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.55rem 0.85rem 0.65rem;
+  border-top: 1px solid rgba(233, 196, 106, 0.16);
+}
+
+.v2-champion-detail__share {
+  margin: 0;
+}
+
+.v2-champion-detail__hero--compact .v2-share-btn {
+  min-height: 2rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.82rem;
+}
+
+.v2-app a.v2-champion-detail__team-link,
+.v2-champion-detail__team-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--champ-gold);
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 700;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.v2-app a.v2-champion-detail__team-link:hover,
+.v2-app a.v2-champion-detail__team-link:focus-visible,
+.v2-champion-detail__team-link:hover {
+  color: #FFF0B0;
+}
+
+@media (min-width: 900px) {
+  .v2-champion-detail__hero--compact {
+    min-height: 11.25rem; /* ~180px */
+  }
+
+  .v2-champion-detail__ribbon {
+    display: none;
+  }
+
+  .v2-champion-detail__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 1rem 1.15rem;
+    padding: 0.95rem 1.15rem 0.75rem;
+  }
+
+  .v2-champion-detail__badge {
+    width: 6.1rem;
+    height: 6.1rem;
+  }
+
+  .v2-champion-detail__badge .v2-team-badge,
+  .v2-champion-detail__badge .v2-team-badge img {
+    max-width: 5.1rem;
+    max-height: 5.1rem;
+  }
+
+  .v2-champion-detail__eyebrow {
+    display: block;
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    margin-bottom: 0.28rem;
+  }
+
+  .v2-champion-detail__name {
+    font-size: clamp(1.45rem, 2vw, 1.85rem);
+  }
+
+  .v2-champion-detail__crown {
+    font-size: 1.02rem;
+  }
+
+  .v2-champion-detail__wonat {
+    font-size: 0.88rem;
+  }
+
+  .v2-champion-detail__emblem {
+    display: inline-flex;
+  }
+
+  .v2-champion-detail__trophy {
+    width: 3.1rem;
+    height: 3.1rem;
+  }
+
+  .v2-champion-detail__actions {
+    padding: 0.6rem 1.15rem 0.75rem;
+  }
+}
 
 .v2-champion-campaign,
 .v2-champion-gallery {
-  margin-top: 1.15rem;
-  padding: 1.1rem 1rem 1.2rem;
+  margin-top: 0.85rem;
+  padding: 0.95rem 0.9rem 1.05rem;
   border-radius: 1rem;
   background: linear-gradient(180deg, #162233 0%, var(--champ-night) 100%);
   border: 1px solid rgba(233, 196, 106, 0.18);
@@ -8979,29 +9201,6 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   text-align: center;
   color: var(--champ-muted);
   font-size: 0.82rem;
-}
-
-.v2-champion-detail__footer {
-  margin-top: 1rem;
-}
-
-.v2-champion-detail__team-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 3rem;
-  border-radius: 0.85rem;
-  border: 1px solid rgba(233, 196, 106, 0.28);
-  background: var(--champ-night);
-  color: #fff;
-  text-decoration: none;
-  font-weight: 700;
-}
-
-.v2-champion-detail__team-link:hover {
-  border-color: rgba(233, 196, 106, 0.55);
-  color: var(--champ-gold);
 }
 
 .v2-champion-lightbox {
@@ -9145,7 +9344,8 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   animation: v2-champ-particles-in 1.6s ease-out 0.15s both;
 }
 
-.v2-champions.is-ceremony .v2-champion-card__division::after {
+.v2-champions.is-ceremony .v2-champion-card__division::after,
+.v2-champions.is-ceremony .v2-champion-detail__ribbon::after {
   animation: v2-champ-ribbon-shine 0.95s ease-out both;
 }
 
@@ -9182,7 +9382,8 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
 
   .v2-champions.is-ceremony .v2-champions-hero__trophy-glow,
   .v2-champions.is-ceremony .v2-champions-hero__particles,
-  .v2-champions.is-ceremony .v2-champion-card__division::after {
+  .v2-champions.is-ceremony .v2-champion-card__division::after,
+  .v2-champions.is-ceremony .v2-champion-detail__ribbon::after {
     animation: none !important;
   }
 
