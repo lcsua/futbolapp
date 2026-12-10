@@ -67,10 +67,28 @@
     fireCelebration();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', beginCeremony, { once: true });
-  } else {
+  function bindFiltersToggle() {
+    const toggle = root.querySelector('[data-v2-champions-filters-toggle]');
+    const panel = root.querySelector('[data-v2-champions-filters]');
+    if (!(toggle instanceof HTMLElement) || !(panel instanceof HTMLElement)) return;
+
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') === 'true';
+      const next = !open;
+      toggle.setAttribute('aria-expanded', next ? 'true' : 'false');
+      panel.classList.toggle('is-open', next);
+    });
+  }
+
+  function boot() {
     beginCeremony();
+    bindFiltersToggle();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
   }
 
   const lightbox = document.querySelector('[data-v2-champion-lightbox]');

@@ -6,6 +6,21 @@
     var league = ViewBag.League as PublicWeb.Models.Public.LeagueViewModel;
     var leagueSlug = league?.Slug ?? Model.LeagueSlug;
     var filters = Model.Filters ?? new PublicWeb.Models.Public.ChampionsFilterViewModel();
+    var primaryGroup = Model.Groups.Count == 1 ? Model.Groups[0] : null;
+    string? toolbarTitle = primaryGroup?.Title;
+    if (string.IsNullOrWhiteSpace(toolbarTitle) && !string.IsNullOrWhiteSpace(filters.SelectedChampionship) && filters.SelectedYear.HasValue)
+        toolbarTitle = PublicWeb.Helpers.ChampionEditionCopy.Format(filters.SelectedChampionship, filters.SelectedYear.Value);
+    if (string.IsNullOrWhiteSpace(toolbarTitle) && filters.SelectedYear.HasValue)
+        toolbarTitle = filters.SelectedYear.Value.ToString();
+    string? toolbarMeta = null;
+    if (primaryGroup != null)
+    {
+        toolbarMeta = $"{primaryGroup.DivisionCount} {(primaryGroup.DivisionCount == 1 ? "división" : "divisiones")} · {primaryGroup.ChampionCount} {(primaryGroup.ChampionCount == 1 ? "campeón" : "campeones")}";
+    }
+    else if (Model.TotalCount > 0)
+    {
+        toolbarMeta = $"{Model.TotalCount} {(Model.TotalCount == 1 ? "campeón" : "campeones")}";
+    }
 
     ViewBag.PageLabel = "Campeones";
     ViewBag.LeagueSlug = leagueSlug;
@@ -29,91 +44,117 @@
 @await Component.InvokeAsync("LeagueAds", new { slot = "LeagueTop" })
 
 <section class="v2-champions" data-v2-champions>
-    <header class="v2-champions-hero">
+    <header class="v2-champions-hero v2-champions-hero--compact">
         <div class="v2-champions-hero__glow" aria-hidden="true"></div>
         <div class="v2-champions-hero__sparkles" aria-hidden="true"></div>
-        <div class="v2-champions-hero__share">
-            @{
-                ViewData["ShareIconOnly"] = true;
-            }
-            @await Html.PartialAsync("~/Views/Shared/V2/_ShareButton.cshtml")
-            @{
-                ViewData["ShareIconOnly"] = false;
-            }
+        <div class="v2-champions-hero__row">
+            <div class="v2-champions-hero__emblem" aria-hidden="true">
+                <span class="v2-champions-hero__trophy-glow"></span>
+                <span class="v2-champions-hero__particles"></span>
+                <img class="v2-champions-hero__trophy-img"
+                     src="~/assets/miliga-ui/champions/salon-trophy.webp"
+                     alt=""
+                     width="64"
+                     height="100"
+                     decoding="async"
+                     asp-append-version="true" />
+            </div>
+            <div class="v2-champions-hero__copy">
+                <p class="v2-champions-hero__kicker">Honor · Historia · Gloria</p>
+                <h2 class="v2-champions-hero__title">Salón de campeones</h2>
+                <p class="v2-champions-hero__lead">Los equipos que hicieron historia.</p>
+            </div>
+            <div class="v2-champions-hero__share">
+                @await Html.PartialAsync("~/Views/Shared/V2/_ShareButton.cshtml")
+            </div>
         </div>
-        <div class="v2-champions-hero__emblem" aria-hidden="true">
-            <span class="v2-champions-hero__trophy-glow"></span>
-            <span class="v2-champions-hero__particles"></span>
-            <img class="v2-champions-hero__trophy-img"
-                 src="~/assets/miliga-ui/champions/salon-trophy.webp"
-                 alt=""
-                 width="95"
-                 height="150"
-                 decoding="async"
-                 asp-append-version="true" />
-        </div>
-        <p class="v2-champions-hero__kicker">Honor · Historia · Gloria</p>
-        <h2 class="v2-champions-hero__title">Salón de campeones</h2>
-        <p class="v2-champions-hero__league">@(league?.Name ?? Model.LeagueName)</p>
-        <p class="v2-champions-hero__lead">Los equipos que dejaron su nombre en la historia.</p>
     </header>
 
-    @if (filters.Years.Count > 0)
+    @if (filters.Years.Count > 0 || !string.IsNullOrWhiteSpace(toolbarTitle))
     {
-        <form method="get" class="v2-filter-bar v2-champions-filters" aria-label="Filtros del salón de campeones">
-            <div class="v2-filter-bar__group">
-                <label for="v2-champions-year">Año</label>
-                <select id="v2-champions-year" name="year" class="v2-select"
-                        onchange="this.form.championship.value=''; this.form.division.value=''; this.form.submit()">
-                    @foreach (var y in filters.Years)
+        <div class="v2-champions-toolbar">
+            @if (!string.IsNullOrWhiteSpace(toolbarTitle))
+            {
+                <div class="v2-champions-toolbar__intro">
+                    <h2 class="v2-champions-toolbar__title">@toolbarTitle</h2>
+                    @if (!string.IsNullOrWhiteSpace(toolbarMeta))
                     {
-                        if (filters.SelectedYear == y)
-                        {
-                            <option value="@y" selected>@y</option>
-                        }
-                        else
-                        {
-                            <option value="@y">@y</option>
-                        }
+                        <p class="v2-champions-toolbar__meta">@toolbarMeta</p>
                     }
-                </select>
-            </div>
-            <div class="v2-filter-bar__group">
-                <label for="v2-champions-championship">Campeonato</label>
-                <select id="v2-champions-championship" name="championship" class="v2-select"
-                        onchange="this.form.division.value=''; this.form.submit()">
-                    <option value="">Todos</option>
-                    @foreach (var option in filters.Championships)
-                    {
-                        if (string.Equals(option.Slug, filters.SelectedChampionshipSlug, StringComparison.OrdinalIgnoreCase))
-                        {
-                            <option value="@option.Slug" selected>@option.Name</option>
-                        }
-                        else
-                        {
-                            <option value="@option.Slug">@option.Name</option>
-                        }
-                    }
-                </select>
-            </div>
-            <div class="v2-filter-bar__group">
-                <label for="v2-champions-division">División</label>
-                <select id="v2-champions-division" name="division" class="v2-select" onchange="this.form.submit()">
-                    <option value="">Todas</option>
-                    @foreach (var option in filters.Divisions)
-                    {
-                        if (string.Equals(option.Slug, filters.SelectedDivisionSlug, StringComparison.OrdinalIgnoreCase))
-                        {
-                            <option value="@option.Slug" selected>@option.Name</option>
-                        }
-                        else
-                        {
-                            <option value="@option.Slug">@option.Name</option>
-                        }
-                    }
-                </select>
-            </div>
-        </form>
+                </div>
+            }
+            @if (filters.Years.Count > 0)
+            {
+                <button type="button"
+                        class="v2-champions-filters-toggle"
+                        data-v2-champions-filters-toggle
+                        aria-expanded="false"
+                        aria-controls="v2-champions-filters">
+                    <svg class="v2-champions-filters-toggle__icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path fill="currentColor" d="M4 6h16v2H4V6zm3 5h10v2H7v-2zm3 5h4v2h-4v-2z"/>
+                    </svg>
+                    <span>Filtros</span>
+                </button>
+                <form id="v2-champions-filters"
+                      method="get"
+                      class="v2-filter-bar v2-champions-filters"
+                      data-v2-champions-filters
+                      aria-label="Filtros del salón de campeones">
+                    <div class="v2-filter-bar__group">
+                        <label for="v2-champions-year">Año</label>
+                        <select id="v2-champions-year" name="year" class="v2-select"
+                                onchange="this.form.championship.value=''; this.form.division.value=''; this.form.submit()">
+                            @foreach (var y in filters.Years)
+                            {
+                                if (filters.SelectedYear == y)
+                                {
+                                    <option value="@y" selected>@y</option>
+                                }
+                                else
+                                {
+                                    <option value="@y">@y</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="v2-filter-bar__group">
+                        <label for="v2-champions-championship">Campeonato</label>
+                        <select id="v2-champions-championship" name="championship" class="v2-select"
+                                onchange="this.form.division.value=''; this.form.submit()">
+                            <option value="">Todos</option>
+                            @foreach (var option in filters.Championships)
+                            {
+                                if (string.Equals(option.Slug, filters.SelectedChampionshipSlug, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <option value="@option.Slug" selected>@option.Name</option>
+                                }
+                                else
+                                {
+                                    <option value="@option.Slug">@option.Name</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="v2-filter-bar__group">
+                        <label for="v2-champions-division">División</label>
+                        <select id="v2-champions-division" name="division" class="v2-select" onchange="this.form.submit()">
+                            <option value="">Todas</option>
+                            @foreach (var option in filters.Divisions)
+                            {
+                                if (string.Equals(option.Slug, filters.SelectedDivisionSlug, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <option value="@option.Slug" selected>@option.Name</option>
+                                }
+                                else
+                                {
+                                    <option value="@option.Slug">@option.Name</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                </form>
+            }
+        </div>
     }
 
     @if (Model.Groups.Count == 0)
@@ -136,14 +177,22 @@
     {
         @foreach (var group in Model.Groups)
         {
-            <section class="v2-champions-group" aria-labelledby="champ-group-@group.Year-@group.ChampionshipSlug">
-                <div class="v2-champions-group__head">
-                    <div>
-                        <h2 id="champ-group-@group.Year-@group.ChampionshipSlug" class="v2-champions-group__title">@group.Title</h2>
-                        <p class="v2-champions-group__meta">@group.DivisionCount @(group.DivisionCount == 1 ? "división" : "divisiones") · @group.ChampionCount @(group.ChampionCount == 1 ? "campeón" : "campeones")</p>
+            <section class="v2-champions-group @(primaryGroup != null ? "v2-champions-group--solo" : null)"
+                     aria-labelledby="champ-group-@group.Year-@group.ChampionshipSlug">
+                @if (primaryGroup == null)
+                {
+                    <div class="v2-champions-group__head">
+                        <div>
+                            <h2 id="champ-group-@group.Year-@group.ChampionshipSlug" class="v2-champions-group__title">@group.Title</h2>
+                            <p class="v2-champions-group__meta">@group.DivisionCount @(group.DivisionCount == 1 ? "división" : "divisiones") · @group.ChampionCount @(group.ChampionCount == 1 ? "campeón" : "campeones")</p>
+                        </div>
+                        <span class="v2-ui-icon v2-ui-icon--trophy v2-champions-group__icon" aria-hidden="true"></span>
                     </div>
-                    <span class="v2-ui-icon v2-ui-icon--trophy v2-champions-group__icon" aria-hidden="true"></span>
-                </div>
+                }
+                else
+                {
+                    <h2 id="champ-group-@group.Year-@group.ChampionshipSlug" class="visually-hidden">@group.Title</h2>
+                }
 
                 <div class="v2-champions-grid">
                     @foreach (var champion in group.Champions)
