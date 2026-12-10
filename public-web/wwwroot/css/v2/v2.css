@@ -8409,7 +8409,7 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
     radial-gradient(circle at 50% 18%, rgba(233, 196, 106, 0.16), transparent 42%),
     linear-gradient(180deg, #1C2A3B 0%, var(--champ-card) 60%);
   border: 1px solid rgba(233, 196, 106, 0.28);
-  box-shadow: 0 10px 24px rgba(10, 16, 28, 0.18);
+  box-shadow: 0 6px 16px rgba(10, 16, 28, 0.12);
   overflow: visible;
   transition: transform 280ms ease, border-color 280ms ease, box-shadow 280ms ease;
   animation: v2-champion-rise 420ms ease both;
@@ -8431,7 +8431,7 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   .v2-champion-card:hover {
     transform: translateY(-4px);
     border-color: rgba(233, 196, 106, 0.55);
-    box-shadow: 0 16px 28px rgba(10, 16, 28, 0.28);
+    box-shadow: 0 10px 20px rgba(10, 16, 28, 0.16);
   }
 }
 
@@ -8516,6 +8516,28 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   max-height: 4.2rem;
 }
 
+/* Generic sports crest when a team has no logo — scoped to salon cards. */
+.v2-champion-card__badge .v2-team-badge.is-fallback {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(233, 196, 106, 0.14), transparent 58%),
+    linear-gradient(165deg, #243447 0%, #111C2B 72%);
+  border: 1.5px solid rgba(233, 196, 106, 0.62);
+  border-radius: 42% 42% 36% 36% / 16% 16% 64% 64%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.v2-champion-card__badge .v2-team-badge.is-fallback .v2-team-badge__initials {
+  color: #E9C46A;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
 .v2-champion-card__name {
   margin: 0;
   color: #fff;
@@ -8550,7 +8572,7 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   display: block;
   padding: 0.6rem 0.75rem 0.75rem;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  color: #E5BD58;
+  color: #E9C46A;
   text-align: center;
   text-decoration: none;
   font-size: 0.82rem;
@@ -8617,7 +8639,10 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   }
 }
 
-.v2-champion-card__team:hover { color: #FFF0B0; }
+.v2-champion-card__team:hover,
+.v2-champion-card__team:focus-visible {
+  color: #FFF0B0;
+}
 
 .v2-champion-detail { margin-bottom: var(--space-6); }
 
