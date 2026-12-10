@@ -8458,16 +8458,27 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   min-height: 2.125rem; /* 34px */
   margin: 0;
   padding: 0.4rem 0.7rem;
-  background: #E9C46A;
-  color: #111C2B;
+  background: linear-gradient(
+    135deg,
+    #98701F 0%,
+    #E5BD58 25%,
+    #FFF0B0 50%,
+    #D4A437 75%,
+    #A67C25 100%
+  );
+  color: #211B10;
   font-size: clamp(0.62rem, 2.1vw, 0.72rem);
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.075em;
   line-height: 1.15;
   text-transform: uppercase;
   text-align: center;
   overflow-wrap: anywhere;
   hyphens: auto;
+  border-bottom: 1px solid #98701F;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.15);
 }
 
 .v2-champion-card__body {
@@ -8539,7 +8550,7 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   display: block;
   padding: 0.6rem 0.75rem 0.75rem;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  color: #D7DEE7;
+  color: #E5BD58;
   text-align: center;
   text-decoration: none;
   font-size: 0.82rem;
@@ -8606,7 +8617,7 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   }
 }
 
-.v2-champion-card__team:hover { color: var(--champ-gold); }
+.v2-champion-card__team:hover { color: #FFF0B0; }
 
 .v2-champion-detail { margin-bottom: var(--space-6); }
 
