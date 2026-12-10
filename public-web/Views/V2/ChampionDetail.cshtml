@@ -53,7 +53,7 @@
         <div class="v2-champion-detail__row">
             <div class="v2-champion-detail__badge">
                 @{
-                    ViewData["BadgeSize"] = "featured";
+                    ViewData["BadgeSize"] = "hero";
                     ViewData["BadgePlain"] = true;
                     ViewData["BadgeDecorative"] = false;
                     ViewData["PreferFullLogo"] = true;
@@ -159,7 +159,10 @@
 
 <dialog class="v2-champion-lightbox" data-v2-champion-lightbox aria-label="Fotografía ampliada">
     <button type="button" class="v2-champion-lightbox__close" data-v2-champion-lightbox-close aria-label="Cerrar">×</button>
+    <button type="button" class="v2-champion-lightbox__nav v2-champion-lightbox__nav--prev" data-v2-champion-lightbox-prev aria-label="Foto anterior">‹</button>
+    <button type="button" class="v2-champion-lightbox__nav v2-champion-lightbox__nav--next" data-v2-champion-lightbox-next aria-label="Foto siguiente">›</button>
     <img alt="" data-v2-champion-lightbox-image />
+    <p class="v2-champion-lightbox__counter" data-v2-champion-lightbox-counter hidden></p>
     <p class="v2-champion-lightbox__caption" data-v2-champion-lightbox-caption hidden></p>
 </dialog>
 
