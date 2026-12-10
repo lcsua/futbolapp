@@ -230,6 +230,19 @@ public class LeagueChampionUseCaseTests
     }
 
     [Fact]
+    public void ThumbUrl_keeps_site_relative_uploads_relative()
+    {
+        // Regression: on Windows UriKind.Absolute turns "/uploads/..." into file:///uploads/...
+        Assert.Equal(
+            "/uploads/leagues/x/champions/y/one.thumb.webp",
+            ChampionImageUrls.ThumbUrl("/uploads/leagues/x/champions/y/one.webp"));
+        Assert.Equal(
+            "https://host/uploads/leagues/x/champions/y/one.thumb.webp",
+            ChampionImageUrls.ThumbUrl("https://host/uploads/leagues/x/champions/y/one.webp"));
+        Assert.Null(ChampionImageUrls.ThumbUrl("file:///uploads/leagues/x/champions/y/one.webp"));
+    }
+
+    [Fact]
     public async Task Photos_can_be_added_later_reordered_recovered_and_removed()
     {
         var ctx = ChampionTestContext.Create();

@@ -28,7 +28,22 @@ public static class LogoThumbnailService
         if (string.IsNullOrWhiteSpace(logoUrl)) return null;
         if (logoUrl.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return null;
 
-        if (Uri.TryCreate(logoUrl, UriKind.Absolute, out var absolute))
+        // Prefer site-relative paths first: on Windows UriKind.Absolute turns
+        // "/uploads/..." into file:///uploads/... and would poison thumb URLs.
+        var relativeCandidate = logoUrl.StartsWith('/')
+            ? logoUrl
+            : logoUrl.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase)
+                ? "/" + logoUrl
+                : null;
+        if (relativeCandidate != null)
+        {
+            if (!relativeCandidate.Contains("/uploads/", StringComparison.OrdinalIgnoreCase))
+                return null;
+            return ReplaceFileNameWithThumb(relativeCandidate);
+        }
+
+        if (Uri.TryCreate(logoUrl, UriKind.Absolute, out var absolute)
+            && (absolute.Scheme == Uri.UriSchemeHttp || absolute.Scheme == Uri.UriSchemeHttps))
         {
             if (!absolute.AbsolutePath.Contains("/uploads/", StringComparison.OrdinalIgnoreCase))
                 return null;
@@ -37,10 +52,7 @@ public static class LogoThumbnailService
             return absolute.GetLeftPart(UriPartial.Authority) + thumbPath;
         }
 
-        if (!logoUrl.Contains("/uploads/", StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        return ReplaceFileNameWithThumb(logoUrl.StartsWith('/') ? logoUrl : "/" + logoUrl);
+        return null;
     }
 
     public static string? LocalThumbPathBeside(string originalFullPath)
