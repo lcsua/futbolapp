@@ -4,12 +4,18 @@
   const root = document.querySelector('[data-v2-champions]');
   if (!root) return;
 
-  /** True when navigating inside Campeones (filters, detail, back). */
-  function isInternalChampionsNavigation() {
+  const isDetailPage = /\/campeones\/\d+\//.test(location.pathname);
+
+  /** True when browsing within the salon (filters / back), not a fresh celebration. */
+  function isInternalSalonNavigation() {
     try {
       if (!document.referrer) return false;
       const ref = new URL(document.referrer);
       if (ref.origin !== location.origin) return false;
+      // Same URL reload should still celebrate.
+      if (ref.pathname === location.pathname && ref.search === location.search) return false;
+      // Detail pages always celebrate — opening a champion is the ceremony.
+      if (isDetailPage) return false;
       return /\/campeones(\/|$)/.test(ref.pathname) && /\/campeones(\/|$)/.test(location.pathname);
     } catch {
       return false;
@@ -30,7 +36,7 @@
         origin: { x: 0, y: 0 },
         colors,
         disableForReducedMotion: true,
-        zIndex: 40
+        zIndex: 120
       });
       window.confetti({
         particleCount: isMobile ? 2 : 3,
@@ -39,7 +45,7 @@
         origin: { x: 1, y: 0 },
         colors,
         disableForReducedMotion: true,
-        zIndex: 40
+        zIndex: 120
       });
       if (Date.now() < end) {
         requestAnimationFrame(frame);
@@ -53,18 +59,34 @@
       origin: { y: 0 },
       colors,
       disableForReducedMotion: true,
-      zIndex: 40
+      zIndex: 120
     });
     requestAnimationFrame(frame);
+  }
+
+  function whenConfettiReady(cb) {
+    if (typeof window.confetti === 'function') {
+      cb();
+      return;
+    }
+    let tries = 0;
+    const id = window.setInterval(() => {
+      tries += 1;
+      if (typeof window.confetti === 'function' || tries > 40) {
+        window.clearInterval(id);
+        if (typeof window.confetti === 'function') cb();
+      }
+    }, 25);
   }
 
   /** One-shot ceremony: ribbon shine, trophy flare/particles + confetti. */
   function beginCeremony() {
     if (reducedMotion) return;
-    // Re-enter from another section → celebrate; stay browsing Campeones → skip.
-    if (isInternalChampionsNavigation()) return;
+    // Re-enter salon from another section → celebrate; filter within salon → skip.
+    // Opening a champion detail always celebrates.
+    if (isInternalSalonNavigation()) return;
     root.classList.add('is-ceremony');
-    fireCelebration();
+    whenConfettiReady(fireCelebration);
   }
 
   function bindFiltersToggle() {

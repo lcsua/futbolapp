@@ -8997,7 +8997,14 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   flex: 0 0 auto;
 }
 
+.v2-champion-detail__emblem .v2-champions-hero__trophy-glow {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
 .v2-champion-detail__trophy {
+  position: relative;
+  z-index: 1;
   width: 2.6rem;
   height: 2.6rem;
   background-color: var(--champ-gold);
