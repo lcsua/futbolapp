@@ -60,9 +60,21 @@ public class V2LeagueController : Controller
         if (!stayOnResumen
             && !string.Equals(nav.DefaultSectionKey, LeagueSectionNavigator.Resumen, StringComparison.Ordinal))
         {
-            var target = nav.Sections.FirstOrDefault(section => section.Key == nav.DefaultSectionKey)?.Href
-                ?? LeagueSectionNavigator.BuildHref(slug, nav.DefaultSectionKey, seasonSlug, division,
-                    (nav.PreferredChampionYear, nav.PreferredChampionshipSlug, nav.PreferredChampionshipName));
+            // Finished seasons without champions land on Posiciones; pick a real division so
+            // humans don't hit the NoIndex division gate that crawlers already skip.
+            var redirectDivision = division;
+            if (string.IsNullOrWhiteSpace(redirectDivision)
+                && string.Equals(nav.DefaultSectionKey, LeagueSectionNavigator.Posiciones, StringComparison.Ordinal)
+                && selectedSeason?.Divisions.Count > 0)
+            {
+                redirectDivision = selectedSeason.Divisions[0].Slug;
+            }
+
+            var target = string.IsNullOrWhiteSpace(redirectDivision) || redirectDivision == division
+                ? nav.Sections.FirstOrDefault(section => section.Key == nav.DefaultSectionKey)?.Href
+                : null;
+            target ??= LeagueSectionNavigator.BuildHref(slug, nav.DefaultSectionKey, seasonSlug, redirectDivision,
+                (nav.PreferredChampionYear, nav.PreferredChampionshipSlug, nav.PreferredChampionshipName));
             return LocalRedirect(Url.Content(target)!);
         }
 
@@ -637,8 +649,15 @@ public class V2LeagueController : Controller
 
         var standingsTask = _leagueService.GetStandingsAsync(slug, resolvedSlug, null);
         var calendarTask = LoadFixtureCalendarAsync(slug, resolvedSlug, null);
-        var navTask = BuildLeagueNavAsync(slug, meta, resolvedSlug, Request.Query["division"].ToString());
-        await Task.WhenAll(standingsTask, calendarTask, navTask);
+        // Reuse LeagueNav when the action already built it; avoid a second champions/standings round-trip.
+        Task<LeagueNavContext>? navTask = ViewBag.LeagueNav is LeagueNavContext
+            ? null
+            : BuildLeagueNavAsync(slug, meta, resolvedSlug, Request.Query["division"].ToString());
+
+        if (navTask != null)
+            await Task.WhenAll(standingsTask, calendarTask, navTask);
+        else
+            await Task.WhenAll(standingsTask, calendarTask);
 
         ViewBag.SeasonName ??= selectedSeason?.Name;
         ViewBag.SeasonSlug ??= selectedSeason?.Slug;
@@ -646,7 +665,8 @@ public class V2LeagueController : Controller
             selectedSeason?.Divisions?.Count ?? 0,
             LeagueHomeComposer.CountUniqueTeams(await standingsTask),
             await calendarTask);
-        ViewBag.LeagueNav ??= await navTask;
+        if (navTask != null)
+            ViewBag.LeagueNav ??= await navTask;
     }
 
     private async Task<LeagueNavContext> BuildLeagueNavAsync(

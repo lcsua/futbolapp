@@ -45,6 +45,12 @@ builder.Services.AddHttpClient("ChampionsApi", client =>
         baseUrl += "/";
     client.BaseAddress = new Uri(baseUrl);
     client.Timeout = TimeSpan.FromSeconds(30);
+
+    var hostHeader = builder.Configuration["ChampionsApi:HostHeader"];
+    if (string.IsNullOrWhiteSpace(hostHeader))
+        hostHeader = builder.Configuration["BackendApi:HostHeader"];
+    if (!string.IsNullOrWhiteSpace(hostHeader))
+        client.DefaultRequestHeaders.Host = hostHeader;
 });
 
 builder.Services.AddScoped<PublicWeb.Services.Public.LeaguePublicService>();

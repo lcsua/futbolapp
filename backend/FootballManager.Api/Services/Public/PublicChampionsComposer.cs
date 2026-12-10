@@ -51,18 +51,17 @@ internal static class PublicChampionsComposer
             }
         }
 
-        var filtered = cards.AsEnumerable();
+        // Scope year/championship/team first so division options stay available after filtering.
+        var scoped = cards.AsEnumerable();
         if (teamId.HasValue)
-            filtered = filtered.Where(c => c.Team.Id == teamId.Value);
+            scoped = scoped.Where(c => c.Team.Id == teamId.Value);
         if (selectedYear.HasValue)
-            filtered = filtered.Where(c => c.Year == selectedYear.Value);
+            scoped = scoped.Where(c => c.Year == selectedYear.Value);
         if (!string.IsNullOrEmpty(selectedChampionshipSlug))
-            filtered = filtered.Where(c => c.ChampionshipSlug == selectedChampionshipSlug);
-        if (!string.IsNullOrEmpty(selectedDivisionSlug))
-            filtered = filtered.Where(c => c.DivisionSlug == selectedDivisionSlug);
+            scoped = scoped.Where(c => c.ChampionshipSlug == selectedChampionshipSlug);
 
-        var visible = filtered.ToList();
-        var divisionOptions = visible
+        var scopedCards = scoped.ToList();
+        var divisionOptions = scopedCards
             .GroupBy(c => c.DivisionSlug)
             .Select(g => g.First())
             .OrderBy(c => c.DivisionName, StringComparer.OrdinalIgnoreCase)
@@ -74,31 +73,19 @@ internal static class PublicChampionsComposer
             })
             .ToList();
 
-        if (divisionOptions.Count == 0)
-        {
-            divisionOptions = cards
-                .Where(c => (!selectedYear.HasValue || c.Year == selectedYear.Value)
-                    && (string.IsNullOrEmpty(selectedChampionshipSlug) || c.ChampionshipSlug == selectedChampionshipSlug))
-                .GroupBy(c => c.DivisionSlug)
-                .Select(g => g.First())
-                .OrderBy(c => c.DivisionName, StringComparer.OrdinalIgnoreCase)
-                .Select(c => new LeagueChampionNamedOptionPublicDto
-                {
-                    Name = c.DivisionName,
-                    Slug = c.DivisionSlug,
-                    Year = selectedYear
-                })
-                .ToList();
-        }
+        var visible = scopedCards.AsEnumerable();
+        if (!string.IsNullOrEmpty(selectedDivisionSlug))
+            visible = visible.Where(c => c.DivisionSlug == selectedDivisionSlug);
+        var visibleCards = visible.ToList();
 
         var selectedChampionshipName = championshipOptions
             .FirstOrDefault(o => o.Year == selectedYear && o.Slug == selectedChampionshipSlug)?.Name
-            ?? visible.FirstOrDefault()?.ChampionshipName;
+            ?? visibleCards.FirstOrDefault()?.ChampionshipName;
 
         var selectedDivisionName = divisionOptions
             .FirstOrDefault(o => o.Slug == selectedDivisionSlug)?.Name;
 
-        var groups = visible
+        var groups = visibleCards
             .GroupBy(c => (c.Year, c.ChampionshipSlug, c.ChampionshipName))
             .OrderByDescending(g => g.Key.Year)
             .ThenBy(g => g.Key.ChampionshipName, StringComparer.OrdinalIgnoreCase)
@@ -139,7 +126,7 @@ internal static class PublicChampionsComposer
                 Divisions = divisionOptions
             },
             Groups = groups,
-            TotalCount = visible.Count
+            TotalCount = visibleCards.Count
         };
     }
 
