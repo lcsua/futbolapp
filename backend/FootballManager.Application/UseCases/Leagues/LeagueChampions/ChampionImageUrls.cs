@@ -16,7 +16,22 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
             if (imageUrl.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
                 return null;
 
-            if (Uri.TryCreate(imageUrl, UriKind.Absolute, out var absolute))
+            // Prefer site-relative paths first: on Windows UriKind.Absolute turns
+            // "/uploads/..." into file:///uploads/... and would poison thumb URLs.
+            var relativeCandidate = imageUrl.StartsWith('/')
+                ? imageUrl
+                : imageUrl.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase)
+                    ? "/" + imageUrl
+                    : null;
+            if (relativeCandidate != null)
+            {
+                if (!relativeCandidate.Contains("/uploads/", StringComparison.OrdinalIgnoreCase))
+                    return null;
+                return ReplaceFileNameWithThumb(relativeCandidate);
+            }
+
+            if (Uri.TryCreate(imageUrl, UriKind.Absolute, out var absolute)
+                && (absolute.Scheme == Uri.UriSchemeHttp || absolute.Scheme == Uri.UriSchemeHttps))
             {
                 if (!absolute.AbsolutePath.Contains("/uploads/", StringComparison.OrdinalIgnoreCase))
                     return null;
@@ -24,10 +39,7 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
                 return thumbPath == null ? null : absolute.GetLeftPart(UriPartial.Authority) + thumbPath;
             }
 
-            if (!imageUrl.Contains("/uploads/", StringComparison.OrdinalIgnoreCase))
-                return null;
-
-            return ReplaceFileNameWithThumb(imageUrl.StartsWith('/') ? imageUrl : "/" + imageUrl);
+            return null;
         }
 
         private static string? ReplaceFileNameWithThumb(string absolutePath)

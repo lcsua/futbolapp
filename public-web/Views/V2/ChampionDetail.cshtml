@@ -120,7 +120,14 @@
                            data-v2-champion-photo
                            data-full="@photo.ImageUrl"
                            data-caption="@photo.Caption">
-                            <img src="@(photo.ThumbUrl ?? photo.ImageUrl)"
+                            @{
+                                // Guard against poisoned file:/// thumbs from Windows Uri.TryCreate Absolute.
+                                var thumbSrc = photo.ThumbUrl;
+                                if (string.IsNullOrWhiteSpace(thumbSrc)
+                                    || thumbSrc.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+                                    thumbSrc = photo.ImageUrl;
+                            }
+                            <img src="@thumbSrc"
                                  alt="@(photo.Caption ?? $"Foto de la consagración de {Model.Team.Name}")"
                                  loading="lazy"
                                  decoding="async" />
