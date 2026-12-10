@@ -158,14 +158,18 @@ internal static class PublicChampionsComposer
         var currentKeys = BuildCurrentKeys(all);
         var card = ToCard(league.Slug, row, mapTeam, currentKeys);
         var photos = ActivePhotos(row)
-            .Select(p => new LeagueChampionPhotoPublicDto
+            .Select(p =>
             {
-                Id = p.Id,
-                ImageUrl = p.ImageUrl,
-                ThumbUrl = ChampionImageUrls.ThumbUrl(p.ImageUrl),
-                Caption = string.IsNullOrWhiteSpace(p.Caption) ? null : p.Caption.Trim(),
-                DisplayOrder = p.DisplayOrder,
-                IsCover = p.IsCover
+                var imageUrl = ChampionImageUrls.NormalizeUploadUrl(p.ImageUrl) ?? p.ImageUrl;
+                return new LeagueChampionPhotoPublicDto
+                {
+                    Id = p.Id,
+                    ImageUrl = imageUrl,
+                    ThumbUrl = ChampionImageUrls.ThumbUrl(imageUrl),
+                    Caption = string.IsNullOrWhiteSpace(p.Caption) ? null : p.Caption.Trim(),
+                    DisplayOrder = p.DisplayOrder,
+                    IsCover = p.IsCover
+                };
             })
             .ToList();
 
@@ -237,7 +241,7 @@ internal static class PublicChampionsComposer
             WonAt = champion.WonAt,
             IsCurrent = currentKeys.Contains(CurrentKey(champion)),
             PhotoCount = photos.Count,
-            CoverImageUrl = cover?.ImageUrl,
+            CoverImageUrl = ChampionImageUrls.NormalizeUploadUrl(cover?.ImageUrl) ?? cover?.ImageUrl,
             CoverThumbUrl = ChampionImageUrls.ThumbUrl(cover?.ImageUrl),
             DetailPath = DetailPath(leagueSlug, champion.Year, championshipSlug, divisionSlug)
         };

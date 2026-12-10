@@ -239,7 +239,15 @@ public class LeagueChampionUseCaseTests
         Assert.Equal(
             "https://host/uploads/leagues/x/champions/y/one.thumb.webp",
             ChampionImageUrls.ThumbUrl("https://host/uploads/leagues/x/champions/y/one.webp"));
-        Assert.Null(ChampionImageUrls.ThumbUrl("file:///uploads/leagues/x/champions/y/one.webp"));
+        Assert.Equal(
+            "/uploads/leagues/x/champions/y/one.thumb.webp",
+            ChampionImageUrls.ThumbUrl("file:///uploads/leagues/x/champions/y/one.webp"));
+        Assert.Equal(
+            "/uploads/leagues/x/champions/y/one.thumb.webp",
+            ChampionImageUrls.ThumbUrl(@"C:\app\wwwroot\uploads\leagues\x\champions\y\one.webp"));
+        Assert.Equal(
+            "/uploads/leagues/x/champions/y/one.webp",
+            ChampionImageUrls.NormalizeUploadUrl("file:///uploads/leagues/x/champions/y/one.webp"));
     }
 
     [Fact]

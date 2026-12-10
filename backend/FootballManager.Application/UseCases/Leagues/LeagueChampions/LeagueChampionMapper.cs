@@ -10,6 +10,7 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
             var photos = champion.Photos.Where(p => p.DeletedAt == null).ToList();
             var cover = photos.FirstOrDefault(p => p.IsCover);
             var logo = NormalizeLogo(champion.Team?.EffectiveLogoUrl);
+            var coverImageUrl = ChampionImageUrls.NormalizeUploadUrl(cover?.ImageUrl);
 
             return new LeagueChampionListItemDto
             {
@@ -25,8 +26,8 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
                 DivisionId = champion.DivisionId,
                 WonAt = champion.WonAt,
                 PhotoCount = photos.Count,
-                CoverImageUrl = cover?.ImageUrl,
-                CoverThumbUrl = ChampionImageUrls.ThumbUrl(cover?.ImageUrl),
+                CoverImageUrl = coverImageUrl,
+                CoverThumbUrl = ChampionImageUrls.ThumbUrl(coverImageUrl),
             };
         }
 
@@ -37,14 +38,18 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
                 .Where(p => p.DeletedAt == null)
                 .OrderBy(p => p.DisplayOrder)
                 .ThenBy(p => p.CreatedAt)
-                .Select(p => new LeagueChampionPhotoDto
+                .Select(p =>
                 {
-                    Id = p.Id,
-                    ImageUrl = p.ImageUrl,
-                    ThumbUrl = ChampionImageUrls.ThumbUrl(p.ImageUrl),
-                    Caption = p.Caption,
-                    DisplayOrder = p.DisplayOrder,
-                    IsCover = p.IsCover,
+                    var imageUrl = ChampionImageUrls.NormalizeUploadUrl(p.ImageUrl) ?? p.ImageUrl;
+                    return new LeagueChampionPhotoDto
+                    {
+                        Id = p.Id,
+                        ImageUrl = imageUrl,
+                        ThumbUrl = ChampionImageUrls.ThumbUrl(imageUrl),
+                        Caption = p.Caption,
+                        DisplayOrder = p.DisplayOrder,
+                        IsCover = p.IsCover,
+                    };
                 })
                 .ToList();
 
