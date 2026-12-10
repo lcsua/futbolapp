@@ -17,9 +17,7 @@
   }
 
   function fireCelebration() {
-    if (reducedMotion || typeof window.confetti !== 'function') return;
-    // Re-enter from another section → celebrate; stay browsing Campeones → skip.
-    if (isInternalChampionsNavigation()) return;
+    if (typeof window.confetti !== 'function') return;
 
     const colors = ['#E9C46A', '#FFFFFF', '#C0C7D1', '#F4D58D'];
     const particleCount = isMobile ? 48 : 90;
@@ -60,10 +58,19 @@
     requestAnimationFrame(frame);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', fireCelebration, { once: true });
-  } else {
+  /** One-shot ceremony: ribbon shine, trophy flare/particles + confetti. */
+  function beginCeremony() {
+    if (reducedMotion) return;
+    // Re-enter from another section → celebrate; stay browsing Campeones → skip.
+    if (isInternalChampionsNavigation()) return;
+    root.classList.add('is-ceremony');
     fireCelebration();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', beginCeremony, { once: true });
+  } else {
+    beginCeremony();
   }
 
   const lightbox = document.querySelector('[data-v2-champion-lightbox]');
