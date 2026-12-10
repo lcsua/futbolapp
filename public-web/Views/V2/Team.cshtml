@@ -249,6 +249,13 @@
             ViewData["SimulatorHref"] = predictionsHref;
         }
         @await Html.PartialAsync("~/Views/V2/Team/_Dashboard.cshtml", dashboard)
+        @{
+            var honours = ViewBag.TeamHonours as PublicWeb.Models.Public.TeamHonoursViewModel;
+        }
+        @if (honours != null && honours.TitleCount > 0)
+        {
+            @await Html.PartialAsync("~/Views/V2/Team/_Honours.cshtml", honours)
+        }
     </section>
 
     <section id="panel-partidos"

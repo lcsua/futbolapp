@@ -88,6 +88,33 @@ public class SeoCopyTests
     }
 
     [Fact]
+    public void Champions_HasSalonMetadata()
+    {
+        var page = SeoCopy.LeagueChampions("Liga de Veteranos de Perico", "veteranos-de-perico", "/logo.png", "Apertura", 2026);
+        Assert.Equal("/ligas/veteranos-de-perico/campeones", page.CanonicalPath);
+        Assert.Equal("Salón de campeones", page.H1);
+        Assert.Contains("Apertura", page.Description);
+    }
+
+    [Fact]
+    public void ChampionDetail_HasShareableMetadata()
+    {
+        var path = "/ligas/veteranos-de-perico/campeones/2026/apertura/division-b";
+        var page = SeoCopy.LeagueChampionDetail(
+            "Jueves de Sometidos",
+            "Liga de Veteranos de Perico",
+            "veteranos-de-perico",
+            "Apertura",
+            2026,
+            "División B",
+            path,
+            "/cover.jpg");
+        Assert.Equal(path, page.CanonicalPath);
+        Assert.Contains("Campeón", page.OgTitle);
+        Assert.Equal("/cover.jpg", page.OgImage);
+    }
+
+    [Fact]
     public void ShareLinks_SectionPath_IncludesSeasonAndDivision()
     {
         var path = PublicShareLinks.SectionPath("veteranos-de-perico", "resultados", "clausura-2026", "b");
@@ -202,6 +229,9 @@ public class SeoUrlBuilderTests
         Assert.Equal("https://miliga.com.ar/partido/jueves-de-sometidos-vs-dep-ctj-clausura-2026",
             urls.Match("jueves-de-sometidos-vs-dep-ctj-clausura-2026"));
         Assert.Equal("https://miliga.com.ar/branding/blue/icon-512.png", urls.DefaultOgImage);
+        Assert.Equal(
+            "https://miliga.com.ar/ligas/veteranos-de-perico/campeones/2026/apertura/division-b",
+            urls.LeagueChampionDetail("veteranos-de-perico", 2026, "apertura", "division-b"));
     }
 }
 

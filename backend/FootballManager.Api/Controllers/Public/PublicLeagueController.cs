@@ -118,4 +118,40 @@ public class PublicLeagueController : ControllerBase
         Response.Headers.CacheControl = "public, max-age=300";
         return Ok(result);
     }
+
+    [HttpGet("campeones")]
+    public async Task<IActionResult> GetChampions(
+        string leagueSlug,
+        [FromQuery] int? year,
+        [FromQuery] string? championship,
+        [FromQuery] string? division,
+        [FromQuery] Guid? teamId)
+    {
+        var result = await _service.GetLeagueChampionsAsync(leagueSlug, year, championship, division, teamId);
+        if (result == null) return NotFound();
+        Response.Headers.CacheControl = "public, max-age=300";
+        return Ok(result);
+    }
+
+    [HttpGet("campeones/{year:int}/{championshipSlug}/{divisionSlug}")]
+    public async Task<IActionResult> GetChampionDetail(
+        string leagueSlug,
+        int year,
+        string championshipSlug,
+        string divisionSlug)
+    {
+        var result = await _service.GetLeagueChampionDetailAsync(leagueSlug, year, championshipSlug, divisionSlug);
+        if (result == null) return NotFound();
+        Response.Headers.CacheControl = "public, max-age=300";
+        return Ok(result);
+    }
+
+    [HttpGet("equipo/{teamSlug}/palmares")]
+    public async Task<IActionResult> GetTeamHonours(string leagueSlug, string teamSlug)
+    {
+        var result = await _service.GetTeamHonoursAsync(leagueSlug, teamSlug);
+        if (result == null) return NotFound();
+        Response.Headers.CacheControl = "public, max-age=300";
+        return Ok(result);
+    }
 }

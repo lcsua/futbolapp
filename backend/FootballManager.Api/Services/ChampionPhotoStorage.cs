@@ -5,13 +5,19 @@ using System.Threading.Tasks;
 using FootballManager.Application.UseCases.Leagues.LeagueChampions;
 using Microsoft.AspNetCore.Http;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.Processing;
 
 namespace FootballManager.Api.Services
 {
+    /// <summary>
+    /// Stores champion gallery images under wwwroot/uploads (never in the DB).
+    /// Always persists a WebP original (max edge <see cref="MaxEdgePx"/>) plus a .thumb.webp.
+    /// </summary>
     public static class ChampionPhotoStorage
     {
         public const int MaxEdgePx = 1920;
+        public const int WebpQuality = 82;
 
         public static string RelativeDirectory(Guid leagueId, Guid championId)
             => Path.Combine("uploads", "leagues", leagueId.ToString(), "champions", championId.ToString());
@@ -22,39 +28,18 @@ namespace FootballManager.Api.Services
             IFormFile file,
             CancellationToken cancellationToken = default)
         {
-            var extension = Path.GetExtension(file.FileName)?.ToLowerInvariant() ?? string.Empty;
             var relativeDir = RelativeDirectory(leagueId, championId);
             var rootDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", relativeDir);
             Directory.CreateDirectory(rootDir);
 
-            var fileName = $"{Guid.NewGuid():N}{extension}";
+            var fileName = $"{Guid.NewGuid():N}.webp";
             var fullPath = Path.Combine(rootDir, fileName);
 
-            await using (var fs = new FileStream(fullPath, FileMode.Create))
-            {
-                await file.CopyToAsync(fs, cancellationToken);
-            }
-
             try
             {
-                await using var probe = File.OpenRead(fullPath);
-                _ = await Image.IdentifyAsync(probe, cancellationToken)
-                    ?? throw new InvalidOperationException("Could not decode image.");
-            }
-            catch (InvalidOperationException)
-            {
-                AdvertisementImageStorage.TryDeleteFile(fullPath);
-                throw;
-            }
-            catch
-            {
-                AdvertisementImageStorage.TryDeleteFile(fullPath);
-                throw new InvalidOperationException("Could not decode image.");
-            }
+                await using var input = file.OpenReadStream();
+                using var image = await Image.LoadAsync(input, cancellationToken);
 
-            try
-            {
-                using var image = await Image.LoadAsync(fullPath, cancellationToken);
                 if (image.Width > MaxEdgePx || image.Height > MaxEdgePx)
                 {
                     image.Mutate(ctx => ctx.Resize(new ResizeOptions
@@ -62,8 +47,9 @@ namespace FootballManager.Api.Services
                         Size = new Size(MaxEdgePx, MaxEdgePx),
                         Mode = ResizeMode.Max
                     }));
-                    await image.SaveAsync(fullPath, cancellationToken);
                 }
+
+                await image.SaveAsWebpAsync(fullPath, new WebpEncoder { Quality = WebpQuality }, cancellationToken);
             }
             catch
             {
@@ -77,7 +63,7 @@ namespace FootballManager.Api.Services
             }
             catch
             {
-                // The original remains usable if the thumbnail cannot be written.
+                // The WebP original remains usable if the thumbnail cannot be written.
             }
 
             return $"/{relativeDir.Replace('\\', '/')}/{fileName}";

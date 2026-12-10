@@ -315,9 +315,10 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
             await LeagueChampionAccess.EnsureMemberAsync(_userLeagues, userId, leagueId, cancellationToken);
             var champion = await LeagueChampionAccess.RequireInLeagueAsync(_champions, leagueId, championId, cancellationToken);
 
+            IReadOnlyList<LeagueChampionPhoto> created;
             try
             {
-                champion.AddPhotos(imageUrls);
+                created = champion.AddPhotos(imageUrls);
             }
             catch (ArgumentException ex) when (ex.Message.Contains("at most", StringComparison.Ordinal))
             {
@@ -328,6 +329,7 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
                 throw new BusinessException(ex.Message);
             }
 
+            _champions.PreparePhotoSave(champion, created);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return LeagueChampionMapper.ToDetail(champion);
         }
@@ -368,6 +370,8 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
             var withoutCover = updates
                 .Select(p => new LeagueChampionPhotoUpdate(p.PhotoId, p.Caption, p.DisplayOrder, false))
                 .ToList();
+            // Keep Team/Club out of the UPDATE batch (same pitfall as photo inserts).
+            _champions.PreparePhotoSave(champion, Array.Empty<LeagueChampionPhoto>());
             LeagueChampionGallery.ApplyGalleryOrThrow(champion, withoutCover);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             LeagueChampionGallery.ApplyGalleryOrThrow(champion, updates);
@@ -436,6 +440,7 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
                 throw new KeyNotFoundException("No se encontró la fotografía.");
             }
 
+            _champions.PreparePhotoSave(champion, Array.Empty<LeagueChampionPhoto>());
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return imageUrl;
         }

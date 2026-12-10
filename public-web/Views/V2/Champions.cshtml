@@ -1,0 +1,187 @@
+@model PublicWeb.Models.Public.ChampionsPageViewModel
+@{
+    Layout = "~/Views/Shared/V2/_V2Layout.cshtml";
+    ViewBag.LeagueDetails = true;
+    ViewBag.OverlayGlobalHeader = true;
+    var league = ViewBag.League as PublicWeb.Models.Public.LeagueViewModel;
+    var leagueSlug = league?.Slug ?? Model.LeagueSlug;
+    var filters = Model.Filters ?? new PublicWeb.Models.Public.ChampionsFilterViewModel();
+    var ogImage = Model.Groups
+        .SelectMany(g => g.Champions)
+        .Select(c => c.CoverImageUrl ?? c.CoverThumbUrl ?? c.Team.LogoUrl)
+        .FirstOrDefault(url => !string.IsNullOrWhiteSpace(url))
+        ?? league?.LogoUrl;
+
+    ViewBag.PageLabel = "Campeones";
+    ViewBag.LeagueSlug = leagueSlug;
+
+    if (league != null)
+    {
+        PublicWeb.Seo.SeoPageApplicator.Apply(
+            PublicWeb.Seo.SeoCopy.LeagueChampions(league.Name, leagueSlug, ogImage, filters.SelectedChampionship, filters.SelectedYear),
+            ViewData,
+            ViewBag);
+    }
+
+    ViewData["ShareTitle"] = $"Salón de campeones · {league?.Name ?? Model.LeagueName}";
+    ViewData["ShareText"] = $"Los campeones de {league?.Name ?? Model.LeagueName} en MiLiga.";
+    ViewData["SharePath"] = $"/ligas/{leagueSlug}/campeones";
+}
+
+@await Html.PartialAsync("~/Views/V2/League/_LeagueBackNav.cshtml")
+@await Html.PartialAsync("~/Views/V2/League/_LeagueHeader.cshtml", league)
+@await Html.PartialAsync("~/Views/V2/League/_CompetitionTabs.cshtml")
+@await Component.InvokeAsync("LeagueAds", new { slot = "LeagueTop" })
+
+<section class="v2-champions" data-v2-champions>
+    <header class="v2-champions-hero">
+        <div class="v2-champions-hero__glow" aria-hidden="true"></div>
+        <div class="v2-champions-hero__sparkles" aria-hidden="true"></div>
+        <div class="v2-champions-hero__share">
+            @{
+                ViewData["ShareIconOnly"] = true;
+            }
+            @await Html.PartialAsync("~/Views/Shared/V2/_ShareButton.cshtml")
+            @{
+                ViewData["ShareIconOnly"] = false;
+            }
+        </div>
+        <div class="v2-champions-hero__emblem" aria-hidden="true">
+            <span class="v2-champions-hero__trophy-glow"></span>
+            <img class="v2-champions-hero__trophy-img"
+                 src="~/assets/miliga-ui/champions/salon-trophy.webp"
+                 alt=""
+                 width="95"
+                 height="150"
+                 decoding="async"
+                 asp-append-version="true" />
+        </div>
+        <p class="v2-champions-hero__kicker">Honor · Historia · Gloria</p>
+        <h2 class="v2-champions-hero__title">Salón de campeones</h2>
+        <p class="v2-champions-hero__league">@(league?.Name ?? Model.LeagueName)</p>
+        <p class="v2-champions-hero__lead">Los equipos que dejaron su nombre en la historia.</p>
+    </header>
+
+    @if (filters.Years.Count > 0)
+    {
+        <form method="get" class="v2-filter-bar v2-champions-filters" aria-label="Filtros del salón de campeones">
+            <div class="v2-filter-bar__group">
+                <label for="v2-champions-year">Año</label>
+                <select id="v2-champions-year" name="year" class="v2-select"
+                        onchange="this.form.championship.value=''; this.form.division.value=''; this.form.submit()">
+                    @foreach (var y in filters.Years)
+                    {
+                        if (filters.SelectedYear == y)
+                        {
+                            <option value="@y" selected>@y</option>
+                        }
+                        else
+                        {
+                            <option value="@y">@y</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="v2-filter-bar__group">
+                <label for="v2-champions-championship">Campeonato</label>
+                <select id="v2-champions-championship" name="championship" class="v2-select"
+                        onchange="this.form.division.value=''; this.form.submit()">
+                    <option value="">Todos</option>
+                    @foreach (var option in filters.Championships)
+                    {
+                        if (string.Equals(option.Slug, filters.SelectedChampionshipSlug, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <option value="@option.Slug" selected>@option.Name</option>
+                        }
+                        else
+                        {
+                            <option value="@option.Slug">@option.Name</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="v2-filter-bar__group">
+                <label for="v2-champions-division">División</label>
+                <select id="v2-champions-division" name="division" class="v2-select" onchange="this.form.submit()">
+                    <option value="">Todas</option>
+                    @foreach (var option in filters.Divisions)
+                    {
+                        if (string.Equals(option.Slug, filters.SelectedDivisionSlug, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <option value="@option.Slug" selected>@option.Name</option>
+                        }
+                        else
+                        {
+                            <option value="@option.Slug">@option.Name</option>
+                        }
+                    }
+                </select>
+            </div>
+        </form>
+    }
+
+    @if (Model.Groups.Count == 0)
+    {
+        var hasHistory = filters.Years.Count > 0;
+        var clearFiltersHref = Url.Content($"~/ligas/{leagueSlug}/campeones");
+        <div class="v2-champions-empty">
+            @if (hasHistory)
+            {
+                <p>No hay campeones para estos filtros.</p>
+                <a class="v2-dash-link" href="@clearFiltersHref">Ver edición reciente</a>
+            }
+            else
+            {
+                <p>Todavía no hay campeones publicados para esta liga.</p>
+            }
+        </div>
+    }
+    else
+    {
+        @foreach (var group in Model.Groups)
+        {
+            <section class="v2-champions-group" aria-labelledby="champ-group-@group.Year-@group.ChampionshipSlug">
+                <div class="v2-champions-group__head">
+                    <div>
+                        <h2 id="champ-group-@group.Year-@group.ChampionshipSlug" class="v2-champions-group__title">@group.Title</h2>
+                        <p class="v2-champions-group__meta">@group.DivisionCount @(group.DivisionCount == 1 ? "división" : "divisiones") · @group.ChampionCount @(group.ChampionCount == 1 ? "campeón" : "campeones")</p>
+                    </div>
+                    <span class="v2-ui-icon v2-ui-icon--trophy v2-champions-group__icon" aria-hidden="true"></span>
+                </div>
+
+                <div class="v2-champions-grid">
+                    @foreach (var champion in group.Champions)
+                    {
+                        var detailHref = Url.Content("~" + champion.DetailPath);
+                        var teamHref = Url.Content($"~/ligas/{leagueSlug}/{champion.Team.Slug}");
+                        <article class="v2-champion-card" data-v2-champion-card>
+                            <a class="v2-champion-card__main" href="@detailHref">
+                                <p class="v2-champion-card__division">@champion.DivisionName</p>
+                                <div class="v2-champion-card__badge">
+                                    @{
+                                        ViewData["BadgeSize"] = "featured";
+                                        ViewData["BadgePlain"] = true;
+                                        ViewData["BadgeDecorative"] = true;
+                                        ViewData["PreferFullLogo"] = true;
+                                    }
+                                    @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", champion.Team)
+                                </div>
+                                <h3 class="v2-champion-card__name">@champion.Team.Name</h3>
+                                <p class="v2-champion-card__crown">
+                                    <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
+                                    Campeón @champion.Year
+                                </p>
+                            </a>
+                            <a class="v2-champion-card__team" href="@teamHref">Ver equipo <span aria-hidden="true">›</span></a>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/vendor/confetti.browser.min.js" defer></script>
+    <script src="~/js/v2/champions.js" defer></script>
+}

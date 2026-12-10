@@ -87,6 +87,7 @@ public class SeasonPublicDto
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
+    public DateOnly? StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
     public bool IsActive { get; set; }
     public List<DivisionPublicDto> Divisions { get; set; } = new();
@@ -499,4 +500,107 @@ public class LeagueDocumentPublicDto
     public DateOnly? DocumentDate { get; set; }
     public bool IsImage { get; set; }
     public int SortOrder { get; set; }
+}
+
+public class LeagueChampionsPagePublicDto
+{
+    public string LeagueName { get; set; } = string.Empty;
+    public string LeagueSlug { get; set; } = string.Empty;
+    public LeagueChampionsFilterPublicDto Filters { get; set; } = new();
+    public List<LeagueChampionGroupPublicDto> Groups { get; set; } = new();
+    public int TotalCount { get; set; }
+}
+
+public class LeagueChampionsFilterPublicDto
+{
+    public int? SelectedYear { get; set; }
+    public string? SelectedChampionship { get; set; }
+    public string? SelectedChampionshipSlug { get; set; }
+    public string? SelectedDivision { get; set; }
+    public string? SelectedDivisionSlug { get; set; }
+    public List<int> Years { get; set; } = new();
+    public List<LeagueChampionNamedOptionPublicDto> Championships { get; set; } = new();
+    public List<LeagueChampionNamedOptionPublicDto> Divisions { get; set; } = new();
+}
+
+public class LeagueChampionNamedOptionPublicDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string Slug { get; set; } = string.Empty;
+    public int? Year { get; set; }
+}
+
+public class LeagueChampionGroupPublicDto
+{
+    public int Year { get; set; }
+    public string ChampionshipName { get; set; } = string.Empty;
+    public string ChampionshipSlug { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public int ChampionCount { get; set; }
+    public int DivisionCount { get; set; }
+    public List<LeagueChampionCardPublicDto> Champions { get; set; } = new();
+}
+
+public class LeagueChampionCardPublicDto
+{
+    public Guid Id { get; set; }
+    public TeamPublicDto Team { get; set; } = new();
+    public int Year { get; set; }
+    public string ChampionshipName { get; set; } = string.Empty;
+    public string ChampionshipSlug { get; set; } = string.Empty;
+    public string DivisionName { get; set; } = string.Empty;
+    public string DivisionSlug { get; set; } = string.Empty;
+    public Guid? SeasonId { get; set; }
+    public DateOnly? WonAt { get; set; }
+    public bool IsCurrent { get; set; }
+    public int PhotoCount { get; set; }
+    public string? CoverImageUrl { get; set; }
+    public string? CoverThumbUrl { get; set; }
+    public string DetailPath { get; set; } = string.Empty;
+}
+
+public class LeagueChampionDetailPublicDto
+{
+    public Guid Id { get; set; }
+    public string LeagueName { get; set; } = string.Empty;
+    public string LeagueSlug { get; set; } = string.Empty;
+    public TeamPublicDto Team { get; set; } = new();
+    public int Year { get; set; }
+    public string ChampionshipName { get; set; } = string.Empty;
+    public string ChampionshipSlug { get; set; } = string.Empty;
+    public string DivisionName { get; set; } = string.Empty;
+    public string DivisionSlug { get; set; } = string.Empty;
+    public DateOnly? WonAt { get; set; }
+    public bool IsCurrent { get; set; }
+    public string DetailPath { get; set; } = string.Empty;
+    public string TeamPath { get; set; } = string.Empty;
+    public List<LeagueChampionPhotoPublicDto> Photos { get; set; } = new();
+    public LeagueChampionCampaignPublicDto? Campaign { get; set; }
+}
+
+public class LeagueChampionPhotoPublicDto
+{
+    public Guid Id { get; set; }
+    public string ImageUrl { get; set; } = string.Empty;
+    public string? ThumbUrl { get; set; }
+    public string? Caption { get; set; }
+    public int DisplayOrder { get; set; }
+    public bool IsCover { get; set; }
+}
+
+public class LeagueChampionCampaignPublicDto
+{
+    public int Played { get; set; }
+    public int Points { get; set; }
+    public int Wins { get; set; }
+    public int Draws { get; set; }
+    public int Losses { get; set; }
+    public int GoalsFor { get; set; }
+}
+
+public class TeamHonoursPublicDto
+{
+    public string LeagueSlug { get; set; } = string.Empty;
+    public int TitleCount { get; set; }
+    public List<LeagueChampionCardPublicDto> Titles { get; set; } = new();
 }

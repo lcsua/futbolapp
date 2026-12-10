@@ -49,6 +49,8 @@
 @if (seasons != null && seasons.Count > 1)
 {
     <form method="get" class="v2-filter-bar v2-filter-bar--compact" aria-label="Filtro de temporada">
+        @* Keep Resumen reachable after the phase redirect — without this, Home bounces away. *@
+        <input type="hidden" name="section" value="resumen" />
         <div class="v2-filter-bar__group">
             <label for="v2-filter-season">Temporada</label>
             <select id="v2-filter-season" name="season" class="v2-select" onchange="this.form.submit()">
@@ -337,6 +339,3 @@ else
     </div>
 </aside>
 
-@section Scripts {
-    <script src="~/js/v2/team-carousel.js" asp-append-version="true"></script>
-}

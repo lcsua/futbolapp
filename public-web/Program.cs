@@ -35,6 +35,24 @@ builder.Services.AddHttpClient("PredictionsApi", client =>
     client.Timeout = TimeSpan.FromSeconds(60);
 });
 
+// Optional override while the public champions API is not deployed yet.
+builder.Services.AddHttpClient("ChampionsApi", client =>
+{
+    var baseUrl = builder.Configuration["ChampionsApi:BaseUrl"];
+    if (string.IsNullOrWhiteSpace(baseUrl))
+        baseUrl = builder.Configuration["BackendApi:BaseUrl"] ?? "http://127.0.0.1:5001/api/public/";
+    if (!baseUrl.EndsWith('/'))
+        baseUrl += "/";
+    client.BaseAddress = new Uri(baseUrl);
+    client.Timeout = TimeSpan.FromSeconds(30);
+
+    var hostHeader = builder.Configuration["ChampionsApi:HostHeader"];
+    if (string.IsNullOrWhiteSpace(hostHeader))
+        hostHeader = builder.Configuration["BackendApi:HostHeader"];
+    if (!string.IsNullOrWhiteSpace(hostHeader))
+        client.DefaultRequestHeaders.Host = hostHeader;
+});
+
 builder.Services.AddScoped<PublicWeb.Services.Public.LeaguePublicService>();
 builder.Services.AddScoped<PublicWeb.Services.Public.TeamPublicService>();
 builder.Services.AddScoped<PublicWeb.Services.Public.MatchPublicService>();

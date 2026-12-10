@@ -25,8 +25,29 @@ namespace FootballManager.Infrastructure.Repositories
             return await _context.LeagueChampions
                 .Include(c => c.Team)
                     .ThenInclude(t => t.Club)
-                .Include(c => c.Photos)
+                .Include(c => c.Photos.Where(p => p.DeletedAt == null))
                 .SingleOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, cancellationToken);
+        }
+
+        /// <summary>
+        /// Keeps Team/Club out of the UPDATE batch and forces new gallery rows to Insert.
+        /// Avoids false DbUpdateConcurrencyException when EF mis-tracks photos as Modified.
+        /// </summary>
+        public void PreparePhotoSave(LeagueChampion champion, IEnumerable<LeagueChampionPhoto> newPhotos)
+        {
+            if (champion.Team != null)
+            {
+                _context.Entry(champion.Team).State = EntityState.Unchanged;
+                if (champion.Team.Club != null)
+                    _context.Entry(champion.Team.Club).State = EntityState.Unchanged;
+            }
+
+            foreach (var photo in newPhotos)
+            {
+                var entry = _context.Entry(photo);
+                if (entry.State != EntityState.Added)
+                    entry.State = EntityState.Added;
+            }
         }
 
         public async Task<List<LeagueChampion>> ListAsync(

@@ -18,5 +18,6 @@ namespace FootballManager.Application.Interfaces.Repositories
         Task<LeagueChampionCatalog> GetCatalogAsync(Guid leagueId, CancellationToken cancellationToken = default);
         Task AddAsync(LeagueChampion champion, CancellationToken cancellationToken = default);
         Task UnlinkDivisionAsync(Guid divisionId, CancellationToken cancellationToken = default);
+        void PreparePhotoSave(LeagueChampion champion, IEnumerable<LeagueChampionPhoto> newPhotos);
     }
 }

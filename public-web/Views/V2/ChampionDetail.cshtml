@@ -1,0 +1,149 @@
+@model PublicWeb.Models.Public.ChampionDetailViewModel
+@{
+    Layout = "~/Views/Shared/V2/_V2Layout.cshtml";
+    ViewBag.LeagueDetails = true;
+    ViewBag.OverlayGlobalHeader = true;
+    var league = ViewBag.League as PublicWeb.Models.Public.LeagueViewModel;
+    var leagueSlug = league?.Slug ?? Model.LeagueSlug;
+    var cover = Model.Photos.FirstOrDefault(p => p.IsCover) ?? Model.Photos.FirstOrDefault();
+    var ogImage = cover?.ImageUrl ?? Model.Team.LogoUrl ?? league?.LogoUrl;
+    var teamHref = Url.Content("~" + (string.IsNullOrWhiteSpace(Model.TeamPath)
+        ? $"/ligas/{leagueSlug}/{Model.Team.Slug}"
+        : Model.TeamPath));
+    var salonHref = Url.Content($"~/ligas/{leagueSlug}/campeones");
+    var wonAtLabel = Model.WonAt?.ToString("d 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-AR"));
+
+    ViewBag.PageLabel = "Campeón";
+    ViewBag.LeagueSlug = leagueSlug;
+
+    if (league != null)
+    {
+        PublicWeb.Seo.SeoPageApplicator.Apply(
+            PublicWeb.Seo.SeoCopy.LeagueChampionDetail(
+                Model.Team.Name,
+                league.Name,
+                leagueSlug,
+                Model.ChampionshipName,
+                Model.Year,
+                Model.DivisionName,
+                Model.DetailPath,
+                ogImage),
+            ViewData,
+            ViewBag);
+    }
+
+    var editionLabel = PublicWeb.Helpers.ChampionEditionCopy.Format(Model.ChampionshipName, Model.Year);
+    ViewData["ShareTitle"] = $"{Model.Team.Name} · Campeón {editionLabel}";
+    ViewData["ShareText"] = $"{Model.Team.Name} campeón de {Model.DivisionName} · {editionLabel} · {Model.LeagueName}";
+    ViewData["SharePath"] = Model.DetailPath;
+}
+
+@await Html.PartialAsync("~/Views/V2/League/_LeagueBackNav.cshtml")
+@await Html.PartialAsync("~/Views/V2/League/_LeagueHeader.cshtml", league)
+@await Html.PartialAsync("~/Views/V2/League/_CompetitionTabs.cshtml")
+
+<article class="v2-champions v2-champion-detail" data-v2-champions>
+    <header class="v2-champion-detail__hero">
+        <div class="v2-champions-hero__glow" aria-hidden="true"></div>
+        <div class="v2-champion-detail__sparkles" aria-hidden="true"></div>
+        <p class="v2-champion-detail__eyebrow">@editionLabel · @Model.DivisionName</p>
+        <div class="v2-champion-detail__emblem" aria-hidden="true">
+            <span class="v2-ui-icon v2-ui-icon--trophy v2-champion-detail__trophy"></span>
+        </div>
+        <div class="v2-champion-detail__badge">
+            @{
+                ViewData["BadgeSize"] = "hero";
+                ViewData["BadgePlain"] = true;
+                ViewData["BadgeDecorative"] = false;
+                ViewData["PreferFullLogo"] = true;
+                ViewData["BadgeEager"] = true;
+            }
+            @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", Model.Team)
+        </div>
+        <h2 class="v2-champion-detail__name">@Model.Team.Name</h2>
+        <p class="v2-champion-detail__crown">¡Campeón!</p>
+        <p class="v2-champion-detail__league">@Model.LeagueName</p>
+        @if (!string.IsNullOrWhiteSpace(wonAtLabel))
+        {
+            <p class="v2-champion-detail__wonat">Consagración: @wonAtLabel</p>
+        }
+        <div class="v2-champion-detail__actions">
+            @await Html.PartialAsync("~/Views/Shared/V2/_ShareButton.cshtml")
+            <a class="v2-champion-detail__back" href="@salonHref">Volver al salón</a>
+        </div>
+    </header>
+
+    @if (Model.Campaign != null)
+    {
+        var campaign = Model.Campaign;
+        <section class="v2-champion-campaign" aria-labelledby="champion-campaign">
+            <h2 id="champion-campaign" class="v2-champion-campaign__title">La campaña del campeón</h2>
+            <div class="v2-champion-campaign__grid">
+                <p><strong>@campaign.Played</strong><span>Partidos jugados</span></p>
+                <p><strong>@campaign.Points</strong><span>Puntos obtenidos</span></p>
+                <p><strong>@campaign.Wins</strong><span>Victorias</span></p>
+                <p><strong>@campaign.Draws</strong><span>Empates</span></p>
+                <p><strong>@campaign.Losses</strong><span>Derrotas</span></p>
+                <p><strong>@campaign.GoalsFor</strong><span>Goles a favor</span></p>
+            </div>
+        </section>
+    }
+
+    @if (Model.Photos.Count > 0)
+    {
+        <section class="v2-champion-gallery" aria-labelledby="champion-gallery">
+            <h2 id="champion-gallery" class="v2-champion-gallery__title">
+                <span class="v2-ui-icon v2-ui-icon--field" aria-hidden="true"></span>
+                Los recuerdos del campeonato
+            </h2>
+            @{
+                var featured = cover ?? Model.Photos[0];
+                var rest = Model.Photos.Where(p => p.Id != featured.Id).ToList();
+            }
+            <a class="v2-champion-gallery__feature"
+               href="@featured.ImageUrl"
+               data-v2-champion-photo
+               data-full="@featured.ImageUrl"
+               data-caption="@featured.Caption">
+                <img src="@featured.ImageUrl"
+                     alt="@(featured.Caption ?? $"Foto de {Model.Team.Name} campeón")"
+                     loading="lazy"
+                     decoding="async" />
+            </a>
+            @if (rest.Count > 0)
+            {
+                <div class="v2-champion-gallery__grid">
+                    @foreach (var photo in rest)
+                    {
+                        <a class="v2-champion-gallery__thumb"
+                           href="@photo.ImageUrl"
+                           data-v2-champion-photo
+                           data-full="@photo.ImageUrl"
+                           data-caption="@photo.Caption">
+                            <img src="@(photo.ThumbUrl ?? photo.ImageUrl)"
+                                 alt="@(photo.Caption ?? $"Foto de la consagración de {Model.Team.Name}")"
+                                 loading="lazy"
+                                 decoding="async" />
+                        </a>
+                    }
+                </div>
+            }
+            <p class="v2-champion-gallery__caption">Galería de la consagración · @PublicWeb.Helpers.ChampionEditionCopy.Format(Model.ChampionshipName, Model.Year)</p>
+        </section>
+    }
+
+    <div class="v2-champion-detail__footer">
+        <a class="v2-champion-detail__team-link" href="@teamHref">Ver página del equipo</a>
+    </div>
+</article>
+
+<dialog class="v2-champion-lightbox" data-v2-champion-lightbox aria-label="Fotografía ampliada">
+    <button type="button" class="v2-champion-lightbox__close" data-v2-champion-lightbox-close aria-label="Cerrar">×</button>
+    <img alt="" data-v2-champion-lightbox-image />
+    <p class="v2-champion-lightbox__caption" data-v2-champion-lightbox-caption hidden></p>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/vendor/confetti.browser.min.js" defer></script>
+    <script src="~/js/v2/champions.js" defer></script>
+}
