@@ -94,6 +94,10 @@ public class SeoCopyTests
         Assert.Equal("/ligas/veteranos-de-perico/campeones", page.CanonicalPath);
         Assert.Equal("Salón de campeones", page.H1);
         Assert.Contains("Apertura", page.Description);
+        Assert.Contains("kind=campeones", page.OgImage);
+        Assert.Contains("/og/share.jpg", page.OgImage);
+        Assert.True(page.LargeOgImage);
+        Assert.Equal("Salón de campeones", PublicShareLinks.Headline("campeones"));
     }
 
     [Fact]
@@ -164,12 +168,24 @@ public class OgShareImageGeneratorTests
     {
         var webRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var gen = new OgShareImageGenerator(new StubEnv { ContentRootPath = webRoot }, cache);
+        var gen = new OgShareImageGenerator(new StubEnv { ContentRootPath = webRoot, WebRootPath = Path.Combine(webRoot, "wwwroot") }, cache);
         var jpeg = gen.Render("resultados", "B", "Liga de Veteranos de Perico", "Clausura 2026");
         Assert.True(jpeg.Length > 2000);
         Assert.Equal(0xFF, jpeg[0]);
         Assert.Equal(0xD8, jpeg[1]);
         Assert.Equal(0xFF, jpeg[2]);
+    }
+
+    [Fact]
+    public void Render_Champions_ProducesJpegWithTrophyCard()
+    {
+        var webRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var gen = new OgShareImageGenerator(new StubEnv { ContentRootPath = webRoot, WebRootPath = Path.Combine(webRoot, "wwwroot") }, cache);
+        var jpeg = gen.Render("campeones", "Apertura 2026", "Liga de Veteranos de Perico", null);
+        Assert.True(jpeg.Length > 2000);
+        Assert.Equal(0xFF, jpeg[0]);
+        Assert.Equal(0xD8, jpeg[1]);
     }
 
     private sealed class StubEnv : IWebHostEnvironment

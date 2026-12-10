@@ -23,11 +23,24 @@ public static class PublicShareLinks
         return "/og/share.jpg" + q;
     }
 
+    /// <summary>1200×630 card with the salon trophy for WhatsApp / OG previews.</summary>
+    public static string ChampionsShareCardPath(string leagueName, string? edition = null)
+    {
+        var q = QueryString.Empty
+            .Add("kind", "campeones")
+            .Add("league", leagueName);
+        if (!string.IsNullOrWhiteSpace(edition))
+            q = q.Add("division", edition);
+        q = q.Add("v", "1");
+        return "/og/share.jpg" + q;
+    }
+
     public static string Headline(string kind) => kind switch
     {
         "fixture" => "Fixture",
         "posiciones" => "Posiciones",
         "predicciones" => "Predicciones",
+        "campeones" => "Salón de campeones",
         _ => "Resultados"
     };
 

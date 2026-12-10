@@ -6,11 +6,6 @@
     var league = ViewBag.League as PublicWeb.Models.Public.LeagueViewModel;
     var leagueSlug = league?.Slug ?? Model.LeagueSlug;
     var filters = Model.Filters ?? new PublicWeb.Models.Public.ChampionsFilterViewModel();
-    var ogImage = Model.Groups
-        .SelectMany(g => g.Champions)
-        .Select(c => c.CoverImageUrl ?? c.CoverThumbUrl ?? c.Team.LogoUrl)
-        .FirstOrDefault(url => !string.IsNullOrWhiteSpace(url))
-        ?? league?.LogoUrl;
 
     ViewBag.PageLabel = "Campeones";
     ViewBag.LeagueSlug = leagueSlug;
@@ -18,7 +13,7 @@
     if (league != null)
     {
         PublicWeb.Seo.SeoPageApplicator.Apply(
-            PublicWeb.Seo.SeoCopy.LeagueChampions(league.Name, leagueSlug, ogImage, filters.SelectedChampionship, filters.SelectedYear),
+            PublicWeb.Seo.SeoCopy.LeagueChampions(league.Name, leagueSlug, league.LogoUrl, filters.SelectedChampionship, filters.SelectedYear),
             ViewData,
             ViewBag);
     }
@@ -48,6 +43,7 @@
         </div>
         <div class="v2-champions-hero__emblem" aria-hidden="true">
             <span class="v2-champions-hero__trophy-glow"></span>
+            <span class="v2-champions-hero__particles"></span>
             <img class="v2-champions-hero__trophy-img"
                  src="~/assets/miliga-ui/champions/salon-trophy.webp"
                  alt=""
@@ -157,20 +153,22 @@
                         <article class="v2-champion-card" data-v2-champion-card>
                             <a class="v2-champion-card__main" href="@detailHref">
                                 <p class="v2-champion-card__division">@champion.DivisionName</p>
-                                <div class="v2-champion-card__badge">
-                                    @{
-                                        ViewData["BadgeSize"] = "featured";
-                                        ViewData["BadgePlain"] = true;
-                                        ViewData["BadgeDecorative"] = true;
-                                        ViewData["PreferFullLogo"] = true;
-                                    }
-                                    @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", champion.Team)
+                                <div class="v2-champion-card__body">
+                                    <div class="v2-champion-card__badge">
+                                        @{
+                                            ViewData["BadgeSize"] = "featured";
+                                            ViewData["BadgePlain"] = true;
+                                            ViewData["BadgeDecorative"] = true;
+                                            ViewData["PreferFullLogo"] = true;
+                                        }
+                                        @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", champion.Team)
+                                    </div>
+                                    <h3 class="v2-champion-card__name">@champion.Team.Name</h3>
+                                    <p class="v2-champion-card__crown">
+                                        <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
+                                        Campeón @champion.Year
+                                    </p>
                                 </div>
-                                <h3 class="v2-champion-card__name">@champion.Team.Name</h3>
-                                <p class="v2-champion-card__crown">
-                                    <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
-                                    Campeón @champion.Year
-                                </p>
                             </a>
                             <a class="v2-champion-card__team" href="@teamHref">Ver equipo <span aria-hidden="true">›</span></a>
                         </article>

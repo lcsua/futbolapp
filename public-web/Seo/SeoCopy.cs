@@ -255,7 +255,8 @@ public static class SeoCopy
             Description = desc,
             CanonicalPath = $"/ligas/{leagueSlug}/campeones",
             OgTitle = hasEdition ? $"Campeones {edition} · {leagueName}" : $"Salón de campeones · {leagueName}",
-            OgImage = logoUrl,
+            OgImage = PublicShareLinks.ChampionsShareCardPath(leagueName, edition),
+            LargeOgImage = true,
             H1 = "Salón de campeones",
             Breadcrumbs = LeagueCrumbs(leagueName, leagueSlug, "Campeones", $"/ligas/{leagueSlug}/campeones")
         };
