@@ -152,20 +152,22 @@
                         <article class="v2-champion-card" data-v2-champion-card>
                             <a class="v2-champion-card__main" href="@detailHref">
                                 <p class="v2-champion-card__division">@champion.DivisionName</p>
-                                <div class="v2-champion-card__badge">
-                                    @{
-                                        ViewData["BadgeSize"] = "featured";
-                                        ViewData["BadgePlain"] = true;
-                                        ViewData["BadgeDecorative"] = true;
-                                        ViewData["PreferFullLogo"] = true;
-                                    }
-                                    @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", champion.Team)
+                                <div class="v2-champion-card__body">
+                                    <div class="v2-champion-card__badge">
+                                        @{
+                                            ViewData["BadgeSize"] = "featured";
+                                            ViewData["BadgePlain"] = true;
+                                            ViewData["BadgeDecorative"] = true;
+                                            ViewData["PreferFullLogo"] = true;
+                                        }
+                                        @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", champion.Team)
+                                    </div>
+                                    <h3 class="v2-champion-card__name">@champion.Team.Name</h3>
+                                    <p class="v2-champion-card__crown">
+                                        <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
+                                        Campeón @champion.Year
+                                    </p>
                                 </div>
-                                <h3 class="v2-champion-card__name">@champion.Team.Name</h3>
-                                <p class="v2-champion-card__crown">
-                                    <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
-                                    Campeón @champion.Year
-                                </p>
                             </a>
                             <a class="v2-champion-card__team" href="@teamHref">Ver equipo <span aria-hidden="true">›</span></a>
                         </article>
