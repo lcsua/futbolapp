@@ -15,29 +15,45 @@ public sealed class OgShareImageGenerator
     public const int Height = 630;
 
     private static readonly Color Navy = Color.ParseHex("0F172A");
+    private static readonly Color ChampNight = Color.ParseHex("111C2B");
+    private static readonly Color ChampGold = Color.ParseHex("E9C46A");
     private static readonly Color White = Color.ParseHex("F8FAFC");
     private static readonly Color Muted = Color.ParseHex("E2E8F0");
 
     private readonly FontFamily _family;
     private readonly IMemoryCache _cache;
     private readonly byte[]? _bgBytes;
+    private readonly byte[]? _trophyBytes;
 
     public OgShareImageGenerator(IWebHostEnvironment env, IMemoryCache cache)
     {
         _cache = cache;
         _family = LoadFamily(env);
         _bgBytes = LoadBackgroundBytes(env);
+        _trophyBytes = LoadTrophyBytes(env);
     }
 
     public byte[] Render(string kind, string divisionName, string leagueName, string? seasonName)
     {
         var headline = PublicShareLinks.Headline(kind);
-        var division = Clip($"División {Clip(divisionName, 28)}", 36);
         var league = Clip(leagueName, 64);
         var season = Clip(seasonName ?? "", 40);
-        var key = $"og4|{headline}|{division}|{league}|{season}";
 
-        return _cache.GetOrCreate(key, entry =>
+        if (string.Equals(kind, "campeones", StringComparison.OrdinalIgnoreCase))
+        {
+            var edition = Clip(divisionName, 40);
+            var key = $"og-champ|{headline}|{edition}|{league}";
+            return _cache.GetOrCreate(key, entry =>
+            {
+                entry.SlidingExpiration = TimeSpan.FromHours(12);
+                return DrawChampions(headline, edition, league);
+            })!;
+        }
+
+        var division = Clip($"División {Clip(divisionName, 28)}", 36);
+        var keyStd = $"og4|{headline}|{division}|{league}|{season}";
+
+        return _cache.GetOrCreate(keyStd, entry =>
         {
             entry.SlidingExpiration = TimeSpan.FromHours(12);
             return string.Equals(kind, "predicciones", StringComparison.OrdinalIgnoreCase)
@@ -78,6 +94,63 @@ public sealed class OgShareImageGenerator
         using var ms = new MemoryStream();
         image.Save(ms, new JpegEncoder { Quality = 82 });
         return ms.ToArray();
+    }
+
+    private byte[] DrawChampions(string headline, string edition, string league)
+    {
+        using var image = new Image<Rgba32>(Width, Height, ChampNight);
+        image.Mutate(ctx =>
+        {
+            // Soft gold glow behind the trophy.
+            ctx.Fill(
+                new RadialGradientBrush(
+                    new PointF(280, 300),
+                    260f,
+                    GradientRepetitionMode.None,
+                    new ColorStop(0f, Color.FromRgba(233, 196, 106, 90)),
+                    new ColorStop(1f, Color.FromRgba(17, 28, 43, 0))),
+                new RectangularPolygon(0, 0, 560, Height));
+
+            DrawTrophy(ctx);
+
+            var title = _family.CreateFont(54, FontStyle.Bold);
+            var editionFont = _family.CreateFont(36, FontStyle.Bold);
+            var body = _family.CreateFont(26, FontStyle.Regular);
+            const float x = 560;
+            DrawShadowed(ctx, headline, title, White, x, 150);
+            if (!string.IsNullOrWhiteSpace(edition))
+                DrawShadowed(ctx, edition, editionFont, ChampGold, x, 240);
+
+            var leagueOptions = new RichTextOptions(body)
+            {
+                Origin = new PointF(x, string.IsNullOrWhiteSpace(edition) ? 250 : 320),
+                WrappingLength = 560,
+                LineSpacing = 1.15f
+            };
+            ctx.DrawText(leagueOptions, league, Muted);
+            DrawShadowed(ctx, "MiLiga", _family.CreateFont(22, FontStyle.Bold), ChampGold, x, 520);
+        });
+
+        using var ms = new MemoryStream();
+        image.Save(ms, new JpegEncoder { Quality = 82 });
+        return ms.ToArray();
+    }
+
+    private void DrawTrophy(IImageProcessingContext ctx)
+    {
+        if (_trophyBytes == null || _trophyBytes.Length == 0)
+            return;
+
+        using var trophy = Image.Load<Rgba32>(_trophyBytes);
+        const int maxH = 420;
+        trophy.Mutate(x => x.Resize(new ResizeOptions
+        {
+            Size = new Size(maxH, maxH),
+            Mode = ResizeMode.Max
+        }));
+        var x = Math.Max(40, (520 - trophy.Width) / 2);
+        var y = Math.Max(40, (Height - trophy.Height) / 2);
+        ctx.DrawImage(trophy, new Point(x, y), 1f);
     }
 
     private byte[] DrawStats(string headline, string division, string league, string season)
@@ -168,6 +241,22 @@ public sealed class OgShareImageGenerator
         })
         {
             if (File.Exists(path))
+                return File.ReadAllBytes(path);
+        }
+
+        return null;
+    }
+
+    private static byte[]? LoadTrophyBytes(IWebHostEnvironment env)
+    {
+        foreach (var path in new[]
+        {
+            System.IO.Path.Combine(env.WebRootPath ?? "", "assets", "miliga-ui", "champions", "salon-trophy.webp"),
+            System.IO.Path.Combine(env.ContentRootPath, "wwwroot", "assets", "miliga-ui", "champions", "salon-trophy.webp"),
+            System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot", "assets", "miliga-ui", "champions", "salon-trophy.webp")
+        })
+        {
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
                 return File.ReadAllBytes(path);
         }
 

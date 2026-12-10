@@ -6,11 +6,6 @@
     var league = ViewBag.League as PublicWeb.Models.Public.LeagueViewModel;
     var leagueSlug = league?.Slug ?? Model.LeagueSlug;
     var filters = Model.Filters ?? new PublicWeb.Models.Public.ChampionsFilterViewModel();
-    var ogImage = Model.Groups
-        .SelectMany(g => g.Champions)
-        .Select(c => c.CoverImageUrl ?? c.CoverThumbUrl ?? c.Team.LogoUrl)
-        .FirstOrDefault(url => !string.IsNullOrWhiteSpace(url))
-        ?? league?.LogoUrl;
 
     ViewBag.PageLabel = "Campeones";
     ViewBag.LeagueSlug = leagueSlug;
@@ -18,7 +13,7 @@
     if (league != null)
     {
         PublicWeb.Seo.SeoPageApplicator.Apply(
-            PublicWeb.Seo.SeoCopy.LeagueChampions(league.Name, leagueSlug, ogImage, filters.SelectedChampionship, filters.SelectedYear),
+            PublicWeb.Seo.SeoCopy.LeagueChampions(league.Name, leagueSlug, league.LogoUrl, filters.SelectedChampionship, filters.SelectedYear),
             ViewData,
             ViewBag);
     }
