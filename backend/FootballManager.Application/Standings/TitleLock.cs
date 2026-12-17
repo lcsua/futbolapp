@@ -19,11 +19,38 @@ namespace FootballManager.Application.Standings
         {
             if (string.Equals(status, "CANCELLED", StringComparison.OrdinalIgnoreCase))
                 return false;
+            // PLAYED is a result that does not enter the table, same as GetStandingsUseCase.
             if (string.Equals(status, "PLAYED", StringComparison.OrdinalIgnoreCase) && hasResult)
                 return false;
             if (string.Equals(status, "COMPLETED", StringComparison.OrdinalIgnoreCase) && hasResult)
                 return false;
             return true;
+        }
+
+        /// <summary>
+        /// Teams that only have scheduled matches never appear in the table.
+        /// They still start from zero and can catch the leader, so the lock has to see them.
+        /// </summary>
+        public static List<TitleLockTeam> WithAbsentChallengers(
+            IReadOnlyList<TitleLockTeam> table,
+            IReadOnlyDictionary<Guid, int>? pendingByTeam)
+        {
+            var teams = new List<TitleLockTeam>(table ?? Array.Empty<TitleLockTeam>());
+            if (pendingByTeam == null || pendingByTeam.Count == 0)
+                return teams;
+
+            var known = new HashSet<Guid>();
+            foreach (var team in teams)
+                known.Add(team.TeamId);
+
+            foreach (var pending in pendingByTeam)
+            {
+                if (pending.Key == Guid.Empty || pending.Value <= 0 || known.Contains(pending.Key))
+                    continue;
+                teams.Add(new TitleLockTeam(pending.Key, 0, 0, pending.Value));
+            }
+
+            return teams;
         }
 
         public static HashSet<Guid> SecuredIds(IReadOnlyList<TitleLockTeam> teams)

@@ -46,6 +46,21 @@ public class TitleLockTests
     }
 
     [Fact]
+    public void A_team_missing_from_the_table_can_still_catch_the_leader()
+    {
+        var absent = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        var table = new[] { new TitleLockTeam(Leader, 1, 6, 0) };
+        var contenders = TitleLock.WithAbsentChallengers(
+            table,
+            new Dictionary<Guid, int> { [absent] = 2 });
+
+        var secured = TitleLock.SecuredIds(contenders);
+
+        Assert.Empty(secured);
+        Assert.Contains(contenders, team => team.TeamId == absent && team.Points == 0 && team.Remaining == 2);
+    }
+
+    [Fact]
     public void A_single_team_is_not_marked()
     {
         var secured = TitleLock.SecuredIds(new[]

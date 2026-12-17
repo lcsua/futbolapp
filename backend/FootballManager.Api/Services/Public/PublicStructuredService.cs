@@ -1435,11 +1435,14 @@ public class PublicStructuredService
         IReadOnlyDictionary<Guid, int>? pendingByTeam)
     {
         pendingByTeam ??= new Dictionary<Guid, int>();
-        var secured = TitleLock.SecuredIds(rows.Select(row => new TitleLockTeam(
-            row.TeamId,
-            row.Position,
-            row.Points,
-            pendingByTeam.GetValueOrDefault(row.TeamId))).ToList());
+        var contenders = TitleLock.WithAbsentChallengers(
+            rows.Select(row => new TitleLockTeam(
+                row.TeamId,
+                row.Position,
+                row.Points,
+                pendingByTeam.GetValueOrDefault(row.TeamId))).ToList(),
+            pendingByTeam);
+        var secured = TitleLock.SecuredIds(contenders);
 
         return rows.Select(row => new StandingsRowPublicDto
         {
