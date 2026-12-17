@@ -46,9 +46,15 @@
                         {
                             <a class="v2-standings-table__team-link" href="@teamUrl" title="@row.Team.Name">
                                 @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", row.Team)
-                                <span class="v2-standings-table__team-name">
-                                    <span class="v2-standings-table__team-full">@row.Team.Name</span>
-                                    <span class="v2-standings-table__team-short">@compactName</span>
+                                <span class="v2-standings-table__identity">
+                                    <span class="v2-standings-table__team-name">
+                                        <span class="v2-standings-table__team-full">@row.Team.Name</span>
+                                        <span class="v2-standings-table__team-short">@compactName</span>
+                                    </span>
+                                    @if (row.TitleSecured)
+                                    {
+                                        <span class="v2-ui-icon v2-ui-icon--trophy v2-ui-icon--trophy-gold v2-standings-trophy" role="img" aria-label="Primer puesto asegurado"></span>
+                                    }
                                 </span>
                             </a>
                         }
@@ -56,9 +62,15 @@
                         {
                             <div class="v2-standings-table__team-link" title="@row.Team.Name">
                                 @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", row.Team)
-                                <span class="v2-standings-table__team-name">
-                                    <span class="v2-standings-table__team-full">@row.Team.Name</span>
-                                    <span class="v2-standings-table__team-short">@compactName</span>
+                                <span class="v2-standings-table__identity">
+                                    <span class="v2-standings-table__team-name">
+                                        <span class="v2-standings-table__team-full">@row.Team.Name</span>
+                                        <span class="v2-standings-table__team-short">@compactName</span>
+                                    </span>
+                                    @if (row.TitleSecured)
+                                    {
+                                        <span class="v2-ui-icon v2-ui-icon--trophy v2-ui-icon--trophy-gold v2-standings-trophy" role="img" aria-label="Primer puesto asegurado"></span>
+                                    }
                                 </span>
                             </div>
                         }
