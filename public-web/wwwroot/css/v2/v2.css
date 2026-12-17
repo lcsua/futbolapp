@@ -2834,6 +2834,19 @@ a.v2-standings-table__team-link:focus-visible {
   border-radius: 4px;
 }
 
+.v2-standings-table__identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.v2-standings-trophy {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
 .v2-standings-table__team-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -3119,6 +3132,11 @@ a.v2-standings-table__team-link:focus-visible {
   .v2-standings-page.is-full .v2-standings-table__team-link {
     gap: 0;
   }
+
+  .v2-standings-page.is-full .v2-standings-trophy {
+    width: 0.7rem;
+    height: 0.7rem;
+  }
 }
 
 @media (min-width: 768px) {
@@ -3324,6 +3342,14 @@ a.v2-standings-table__team-link:focus-visible {
 a.v2-standings-preview__team:hover .v2-standings-preview__name,
 a.v2-standings-preview__team:focus-visible .v2-standings-preview__name {
   color: var(--v2-primary);
+}
+
+.v2-standings-preview__identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .v2-standings-preview__name {

@@ -37,14 +37,26 @@
                 {
                     <a class="v2-standings-preview__team" href="@teamUrl" role="cell">
                         @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", row.Team)
-                        <span class="v2-standings-preview__name">@row.Team.Name</span>
+                        <span class="v2-standings-preview__identity">
+                            <span class="v2-standings-preview__name">@row.Team.Name</span>
+                            @if (row.TitleSecured)
+                            {
+                                <span class="v2-ui-icon v2-ui-icon--trophy v2-ui-icon--trophy-gold v2-standings-trophy" role="img" aria-label="Primer puesto asegurado"></span>
+                            }
+                        </span>
                     </a>
                 }
                 else
                 {
                     <div class="v2-standings-preview__team" role="cell">
                         @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", row.Team)
-                        <span class="v2-standings-preview__name">@row.Team.Name</span>
+                        <span class="v2-standings-preview__identity">
+                            <span class="v2-standings-preview__name">@row.Team.Name</span>
+                            @if (row.TitleSecured)
+                            {
+                                <span class="v2-ui-icon v2-ui-icon--trophy v2-ui-icon--trophy-gold v2-standings-trophy" role="img" aria-label="Primer puesto asegurado"></span>
+                            }
+                        </span>
                     </div>
                 }
                 <span class="v2-standings-preview__pj v2-nums" role="cell">@row.Played</span>
