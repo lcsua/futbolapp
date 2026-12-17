@@ -53,6 +53,7 @@ public class StandingsRowPublicDto
     public int GoalsFor { get; set; }
     public int GoalsAgainst { get; set; }
     public int Points { get; set; }
+    public bool TitleSecured { get; set; }
 }
 
 public class MatchPublicDto

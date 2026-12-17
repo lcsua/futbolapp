@@ -43,6 +43,7 @@ public class StandingsRowViewModel
     public int GoalsAgainst { get; set; }
     public int GoalDifference => GoalsFor - GoalsAgainst;
     public int Points { get; set; }
+    public bool TitleSecured { get; set; }
 }
 
 public class MatchViewModel

@@ -24,8 +24,15 @@
             var teamUrl = !string.IsNullOrWhiteSpace(leagueSlug) && !string.IsNullOrWhiteSpace(row.Team.Slug)
                 ? Url.Content($"~/ligas/{leagueSlug}/{row.Team.Slug}")
                 : null;
-            <div class="v2-standings-preview__row @(row.Position == 1 ? "is-leader" : null)" role="row">
-                <span class="v2-standings-preview__pos" role="cell">@row.Position</span>
+            var previewClass = row.Position == 1 && row.TitleSecured
+                ? "is-leader is-champion"
+                : row.Position == 1
+                    ? "is-leader"
+                    : row.TitleSecured
+                        ? "is-champion"
+                        : null;
+            <div class="v2-standings-preview__row @previewClass" role="row">
+                <span class="v2-standings-preview__pos" role="cell" title="@(row.TitleSecured ? "Primer puesto asegurado" : null)">@row.Position</span>
                 @if (teamUrl != null)
                 {
                     <a class="v2-standings-preview__team" href="@teamUrl" role="cell">

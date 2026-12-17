@@ -2867,6 +2867,24 @@ a.v2-standings-table__team-link:focus-visible {
   box-shadow: inset 3px 0 0 var(--v2-primary);
 }
 
+.v2-standings-table tr.is-champion td {
+  background: color-mix(in srgb, #E9C46A 16%, var(--v2-surface));
+}
+
+.v2-standings-table tr.is-champion td.v2-standings-table__pos,
+.v2-standings-table tr.is-champion td.v2-standings-table__pts {
+  color: #8A5E12;
+  font-weight: 800;
+}
+
+.v2-standings-table tr.is-champion td:first-child {
+  box-shadow: inset 3px 0 0 #E9C46A;
+}
+
+.v2-standings-table tr.is-champion:hover td {
+  background: color-mix(in srgb, #E9C46A 24%, var(--v2-surface));
+}
+
 .v2-standings-toolbar {
   display: none;
 }
@@ -3054,6 +3072,22 @@ a.v2-standings-table__team-link:focus-visible {
   .v2-standings-page.is-full .v2-standings-table tr.is-leader td.v2-standings-table__pos {
     box-shadow:
       inset 3px 0 0 var(--v2-primary),
+      6px 0 8px -6px rgba(15, 23, 42, 0.12);
+  }
+
+  .v2-standings-page.is-full .v2-standings-table tr.is-champion td.v2-standings-table__pos,
+  .v2-standings-page.is-full .v2-standings-table tr.is-champion td.v2-standings-table__team {
+    background: color-mix(in srgb, #E9C46A 16%, var(--v2-surface));
+  }
+
+  .v2-standings-page.is-full .v2-standings-table tr.is-champion:hover td.v2-standings-table__pos,
+  .v2-standings-page.is-full .v2-standings-table tr.is-champion:hover td.v2-standings-table__team {
+    background: color-mix(in srgb, #E9C46A 24%, var(--v2-surface));
+  }
+
+  .v2-standings-page.is-full .v2-standings-table tr.is-champion td.v2-standings-table__pos {
+    box-shadow:
+      inset 3px 0 0 #E9C46A,
       6px 0 8px -6px rgba(15, 23, 42, 0.12);
   }
 
@@ -3262,6 +3296,16 @@ a.v2-standings-table__team-link:focus-visible {
   font-weight: 800;
 }
 
+.v2-standings-preview__row.is-champion {
+  background: color-mix(in srgb, #E9C46A 16%, var(--v2-surface));
+}
+
+.v2-standings-preview__row.is-champion .v2-standings-preview__pos,
+.v2-standings-preview__row.is-champion .v2-standings-preview__pts {
+  color: #8A5E12;
+  font-weight: 800;
+}
+
 .v2-standings-preview__pos {
   text-align: center;
   font-weight: 700;
@@ -3311,6 +3355,10 @@ a.v2-standings-preview__team:focus-visible .v2-standings-preview__name {
 
 .v2-standings-preview__row.is-leader {
   box-shadow: inset 3px 0 0 var(--v2-primary);
+}
+
+.v2-standings-preview__row.is-champion {
+  box-shadow: inset 3px 0 0 #E9C46A;
 }
 
 .v2-team-chip-list {
