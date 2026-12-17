@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using FootballManager.Domain.Entities;
 using FootballManager.Application.Helpers;
+using FootballManager.Application.Standings;
 using FootballManager.Application.UseCases.Seasons.GetStandings;
 using FootballManager.Domain.Enums;
 
@@ -472,18 +473,14 @@ public class PublicStructuredService
         var divisionStandings = standingsRes.Divisions.FirstOrDefault(d => d.DivisionId == division.Id);
         if (divisionStandings != null)
         {
-            summary.Standings = divisionStandings.Standings.Select(r => new StandingsRowPublicDto
-            {
-                Position = r.Position,
-                Played = r.Played,
-                Won = r.Wins,
-                Drawn = r.Draws,
-                Lost = r.Losses,
-                GoalsFor = r.GoalsFor,
-                GoalsAgainst = r.GoalsAgainst,
-                Points = r.Points,
-                Team = MapStandingTeam(r.TeamId, r.TeamName, teamsMap)
-            }).ToList();
+            var divisionSeasonId = await _db.Set<DivisionSeason>()
+                .AsNoTracking()
+                .Where(ds => ds.SeasonId == season.Id && ds.DivisionId == division.Id)
+                .Select(ds => ds.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            var pending = await LoadPendingByDivisionAsync(season.Id, cancellationToken);
+            pending.TryGetValue(divisionSeasonId, out var pendingByTeam);
+            summary.Standings = MapStandings(divisionStandings.Standings, teamsMap, pendingByTeam);
         }
 
         return summary;
@@ -716,6 +713,7 @@ public class PublicStructuredService
         var teamsMap = await GetLeagueTeamsMapAsync(league.Id, cancellationToken);
         var standingsReq = new GetStandingsRequest { LeagueId = league.Id, SeasonId = season.Id, IsPublic = true };
         var standingsRes = await _getStandingsUseCase.ExecuteAsync(standingsReq, cancellationToken);
+        var pending = await LoadPendingByDivisionAsync(season.Id, cancellationToken);
 
         foreach (var ds in divSeasons.OrderBy(x => x.Division.Name))
         {
@@ -728,18 +726,8 @@ public class PublicStructuredService
             var divisionStandings = standingsRes.Divisions.FirstOrDefault(d => d.DivisionId == ds.DivisionId);
             if (divisionStandings != null)
             {
-                group.Data = divisionStandings.Standings.Select(r => new StandingsRowPublicDto
-                {
-                    Position = r.Position,
-                    Played = r.Played,
-                    Won = r.Wins,
-                    Drawn = r.Draws,
-                    Lost = r.Losses,
-                    GoalsFor = r.GoalsFor,
-                    GoalsAgainst = r.GoalsAgainst,
-                    Points = r.Points,
-                    Team = MapStandingTeam(r.TeamId, r.TeamName, teamsMap)
-                }).ToList();
+                pending.TryGetValue(ds.Id, out var pendingByTeam);
+                group.Data = MapStandings(divisionStandings.Standings, teamsMap, pendingByTeam);
             }
 
             result.Divisions.Add(group);
@@ -1397,5 +1385,74 @@ public class PublicStructuredService
             Losses = row.Losses,
             GoalsFor = row.GoalsFor
         };
+    }
+
+    private async Task<Dictionary<Guid, Dictionary<Guid, int>>> LoadPendingByDivisionAsync(Guid seasonId, CancellationToken cancellationToken)
+    {
+        var fixtures = await _db.Set<Fixture>()
+            .AsNoTracking()
+            .Where(f => f.SeasonId == seasonId)
+            .Select(f => new
+            {
+                f.Status,
+                HasResult = f.Result != null,
+                HomeTeamId = f.HomeTeamDivisionSeason.TeamId,
+                HomeDivisionSeasonId = f.HomeTeamDivisionSeason.DivisionSeasonId,
+                AwayTeamId = f.AwayTeamDivisionSeason.TeamId,
+                AwayDivisionSeasonId = f.AwayTeamDivisionSeason.DivisionSeasonId
+            })
+            .ToListAsync(cancellationToken);
+
+        var pending = new Dictionary<Guid, Dictionary<Guid, int>>();
+        foreach (var fixture in fixtures)
+        {
+            if (!TitleLock.IsPending(fixture.Status.ToString(), fixture.HasResult))
+                continue;
+            AddPending(pending, fixture.HomeDivisionSeasonId, fixture.HomeTeamId);
+            AddPending(pending, fixture.AwayDivisionSeasonId, fixture.AwayTeamId);
+        }
+
+        return pending;
+    }
+
+    private static void AddPending(Dictionary<Guid, Dictionary<Guid, int>> pending, Guid divisionSeasonId, Guid teamId)
+    {
+        if (divisionSeasonId == Guid.Empty || teamId == Guid.Empty)
+            return;
+
+        if (!pending.TryGetValue(divisionSeasonId, out var teams))
+        {
+            teams = new Dictionary<Guid, int>();
+            pending[divisionSeasonId] = teams;
+        }
+
+        teams[teamId] = teams.GetValueOrDefault(teamId) + 1;
+    }
+
+    private static List<StandingsRowPublicDto> MapStandings(
+        IReadOnlyList<TeamStandingDto> rows,
+        Dictionary<Guid, Team> teamsMap,
+        IReadOnlyDictionary<Guid, int>? pendingByTeam)
+    {
+        pendingByTeam ??= new Dictionary<Guid, int>();
+        var secured = TitleLock.SecuredIds(rows.Select(row => new TitleLockTeam(
+            row.TeamId,
+            row.Position,
+            row.Points,
+            pendingByTeam.GetValueOrDefault(row.TeamId))).ToList());
+
+        return rows.Select(row => new StandingsRowPublicDto
+        {
+            Position = row.Position,
+            Played = row.Played,
+            Won = row.Wins,
+            Drawn = row.Draws,
+            Lost = row.Losses,
+            GoalsFor = row.GoalsFor,
+            GoalsAgainst = row.GoalsAgainst,
+            Points = row.Points,
+            TitleSecured = secured.Contains(row.TeamId),
+            Team = MapStandingTeam(row.TeamId, row.TeamName, teamsMap)
+        }).ToList();
     }
 }

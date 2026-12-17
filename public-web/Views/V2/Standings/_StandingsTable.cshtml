@@ -26,14 +26,21 @@
             @foreach (var row in rows)
             {
                 var isLeader = row.Position == 1;
+                var rowClass = isLeader && row.TitleSecured
+                    ? "is-leader is-champion"
+                    : isLeader
+                        ? "is-leader"
+                        : row.TitleSecured
+                            ? "is-champion"
+                            : null;
                 var teamUrl = !string.IsNullOrWhiteSpace(leagueSlug) && !string.IsNullOrWhiteSpace(row.Team.Slug)
                     ? Url.Content($"~/ligas/{leagueSlug}/{row.Team.Slug}")
                     : null;
                 var compactName = PublicWeb.Helpers.TeamDisplayHelper.GetCompactName(
                     row.Team.Name,
                     row.Team.ShortName);
-                <tr class="@(isLeader ? "is-leader" : null)">
-                    <td class="v2-standings-table__pos">@row.Position</td>
+                <tr class="@rowClass">
+                    <td class="v2-standings-table__pos" title="@(row.TitleSecured ? "Primer puesto asegurado" : null)">@row.Position</td>
                     <td class="v2-standings-table__team">
                         @if (teamUrl != null)
                         {
