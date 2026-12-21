@@ -237,6 +237,9 @@ namespace FootballManager.Application
             services.AddScoped<IAddLeagueChampionPhotosUseCase, AddLeagueChampionPhotosUseCase>();
             services.AddScoped<IUpdateLeagueChampionGalleryUseCase, UpdateLeagueChampionGalleryUseCase>();
             services.AddScoped<IDeleteLeagueChampionPhotoUseCase, DeleteLeagueChampionPhotoUseCase>();
+            services.AddScoped<FootballManager.Application.UseCases.Leagues.AnnualFinals.IAnnualChampionSync, FootballManager.Application.UseCases.Leagues.AnnualFinals.AnnualChampionSync>();
+            services.AddScoped<FootballManager.Application.UseCases.Leagues.AnnualFinals.IGetAnnualFinalBoardUseCase, FootballManager.Application.UseCases.Leagues.AnnualFinals.GetAnnualFinalBoardUseCase>();
+            services.AddScoped<FootballManager.Application.UseCases.Leagues.AnnualFinals.ISaveAnnualFinalUseCase, FootballManager.Application.UseCases.Leagues.AnnualFinals.SaveAnnualFinalUseCase>();
 
             services.AddSingleton<IFixtureDraftStore, FixtureDraftStore>();
 

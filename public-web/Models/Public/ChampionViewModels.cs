@@ -7,6 +7,28 @@ public class ChampionsPageViewModel
     public ChampionsFilterViewModel Filters { get; set; } = new();
     public List<ChampionGroupViewModel> Groups { get; set; } = new();
     public int TotalCount { get; set; }
+    public bool HasAnnualFinal { get; set; }
+    public bool ShowAnnual { get; set; }
+    public List<AnnualFinalViewModel> AnnualFinals { get; set; } = new();
+}
+
+public class AnnualFinalViewModel
+{
+    public string DivisionName { get; set; } = string.Empty;
+    public string DivisionSlug { get; set; } = string.Empty;
+    public TeamViewModel Apertura { get; set; } = new();
+    public TeamViewModel Clausura { get; set; } = new();
+    public bool SameChampion { get; set; }
+    public DateOnly? MatchDate { get; set; }
+    public string? StartTime { get; set; }
+    public string? FieldName { get; set; }
+    public TeamViewModel? Home { get; set; }
+    public TeamViewModel? Away { get; set; }
+    public int? HomeGoals { get; set; }
+    public int? AwayGoals { get; set; }
+    public int? HomePenalties { get; set; }
+    public int? AwayPenalties { get; set; }
+    public TeamViewModel? Winner { get; set; }
 }
 
 public class ChampionsFilterViewModel

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FootballManager.Application.Exceptions;
 using FootballManager.Application.Interfaces.Repositories;
+using FootballManager.Application.UseCases.Leagues.AnnualFinals;
 using FootballManager.Domain.Entities;
 
 namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
@@ -149,6 +150,7 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
         private readonly ITeamRepository _teams;
         private readonly ILeagueChampionRepository _champions;
         private readonly IUserLeagueRepository _userLeagues;
+        private readonly IAnnualChampionSync _annualChampions;
         private readonly IUnitOfWork _unitOfWork;
 
         public CreateLeagueChampionUseCase(
@@ -156,12 +158,14 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
             ITeamRepository teams,
             ILeagueChampionRepository champions,
             IUserLeagueRepository userLeagues,
+            IAnnualChampionSync annualChampions,
             IUnitOfWork unitOfWork)
         {
             _leagues = leagues ?? throw new ArgumentNullException(nameof(leagues));
             _teams = teams ?? throw new ArgumentNullException(nameof(teams));
             _champions = champions ?? throw new ArgumentNullException(nameof(champions));
             _userLeagues = userLeagues ?? throw new ArgumentNullException(nameof(userLeagues));
+            _annualChampions = annualChampions ?? throw new ArgumentNullException(nameof(annualChampions));
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         }
 
@@ -203,6 +207,14 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
             }
 
             await _champions.AddAsync(champion, cancellationToken);
+            await _annualChampions.ReconcileAfterSourceChangeAsync(
+                request.LeagueId,
+                champion.Id,
+                previousYear: null,
+                previousChampionship: null,
+                previousDivision: null,
+                champion,
+                cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return LeagueChampionMapper.ToDetail(champion);
         }
@@ -213,17 +225,20 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
         private readonly ITeamRepository _teams;
         private readonly ILeagueChampionRepository _champions;
         private readonly IUserLeagueRepository _userLeagues;
+        private readonly IAnnualChampionSync _annualChampions;
         private readonly IUnitOfWork _unitOfWork;
 
         public UpdateLeagueChampionUseCase(
             ITeamRepository teams,
             ILeagueChampionRepository champions,
             IUserLeagueRepository userLeagues,
+            IAnnualChampionSync annualChampions,
             IUnitOfWork unitOfWork)
         {
             _teams = teams ?? throw new ArgumentNullException(nameof(teams));
             _champions = champions ?? throw new ArgumentNullException(nameof(champions));
             _userLeagues = userLeagues ?? throw new ArgumentNullException(nameof(userLeagues));
+            _annualChampions = annualChampions ?? throw new ArgumentNullException(nameof(annualChampions));
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         }
 
@@ -231,6 +246,9 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
         {
             await LeagueChampionAccess.EnsureMemberAsync(_userLeagues, request.UserId, request.LeagueId, cancellationToken);
             var champion = await LeagueChampionAccess.RequireInLeagueAsync(_champions, request.LeagueId, championId, cancellationToken);
+            var previousYear = champion.Year;
+            var previousChampionship = champion.ChampionshipName;
+            var previousDivision = champion.DivisionName;
             var resolved = await LeagueChampionEditor.ResolveAsync(_champions, _teams, request.LeagueId, request, cancellationToken);
             await LeagueChampionEditor.EnsureUniqueAsync(
                 _champions,
@@ -258,6 +276,14 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
                 throw new BusinessException(ex.Message);
             }
 
+            await _annualChampions.ReconcileAfterSourceChangeAsync(
+                request.LeagueId,
+                champion.Id,
+                previousYear,
+                previousChampionship,
+                previousDivision,
+                champion,
+                cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return LeagueChampionMapper.ToDetail(champion);
         }
@@ -267,15 +293,18 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
     {
         private readonly ILeagueChampionRepository _champions;
         private readonly IUserLeagueRepository _userLeagues;
+        private readonly IAnnualChampionSync _annualChampions;
         private readonly IUnitOfWork _unitOfWork;
 
         public DeleteLeagueChampionUseCase(
             ILeagueChampionRepository champions,
             IUserLeagueRepository userLeagues,
+            IAnnualChampionSync annualChampions,
             IUnitOfWork unitOfWork)
         {
             _champions = champions ?? throw new ArgumentNullException(nameof(champions));
             _userLeagues = userLeagues ?? throw new ArgumentNullException(nameof(userLeagues));
+            _annualChampions = annualChampions ?? throw new ArgumentNullException(nameof(annualChampions));
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         }
 
@@ -283,7 +312,18 @@ namespace FootballManager.Application.UseCases.Leagues.LeagueChampions
         {
             await LeagueChampionAccess.EnsureMemberAsync(_userLeagues, userId, leagueId, cancellationToken);
             var champion = await LeagueChampionAccess.RequireInLeagueAsync(_champions, leagueId, championId, cancellationToken);
+            var previousYear = champion.Year;
+            var previousChampionship = champion.ChampionshipName;
+            var previousDivision = champion.DivisionName;
             var urls = champion.SoftDeleteWithPhotos();
+            await _annualChampions.ReconcileAfterSourceChangeAsync(
+                leagueId,
+                champion.Id,
+                previousYear,
+                previousChampionship,
+                previousDivision,
+                champion,
+                cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return urls;
         }

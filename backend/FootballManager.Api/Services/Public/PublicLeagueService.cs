@@ -67,7 +67,8 @@ public class PublicLeagueService
             FacebookUrl = league.FacebookUrl,
             InstagramUrl = league.InstagramUrl,
             YouTubeUrl = league.YouTubeUrl,
-            TikTokUrl = league.TikTokUrl
+            TikTokUrl = league.TikTokUrl,
+            HasAnnualFinal = league.HasAnnualFinal
         };
     }
 

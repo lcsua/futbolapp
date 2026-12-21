@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using FootballManager.Domain.Entities;
 using FootballManager.Application.Helpers;
 using FootballManager.Application.Standings;
+using FootballManager.Application.UseCases.Leagues.AnnualFinals;
 using FootballManager.Application.UseCases.Seasons.GetStandings;
 using FootballManager.Domain.Enums;
 
@@ -147,7 +148,8 @@ public class PublicStructuredService
                 FacebookUrl = l.FacebookUrl,
                 InstagramUrl = l.InstagramUrl,
                 YouTubeUrl = l.YouTubeUrl,
-                TikTokUrl = l.TikTokUrl
+                TikTokUrl = l.TikTokUrl,
+                HasAnnualFinal = l.HasAnnualFinal
             })
             .ToListAsync(cancellationToken);
     }
@@ -1209,7 +1211,8 @@ public class PublicStructuredService
             FacebookUrl = league.FacebookUrl,
             InstagramUrl = league.InstagramUrl,
             YouTubeUrl = league.YouTubeUrl,
-            TikTokUrl = league.TikTokUrl
+            TikTokUrl = league.TikTokUrl,
+            HasAnnualFinal = league.HasAnnualFinal
         };
     }
 
@@ -1268,20 +1271,27 @@ public class PublicStructuredService
         string? championship,
         string? division,
         Guid? teamId,
+        string? view = null,
         CancellationToken cancellationToken = default)
     {
         var league = await GetLeagueIfPublicAsync(leagueSlug, cancellationToken);
         if (league == null) return null;
 
-        var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
-        return PublicChampionsComposer.ComposePage(
+        var all = await LoadVisibleLeagueChampionsAsync(league.Id, cancellationToken);
+        var wantsAnnual = league.HasAnnualFinal && string.Equals(view?.Trim(), "anual", StringComparison.OrdinalIgnoreCase);
+
+        var page = PublicChampionsComposer.ComposePage(
             league,
             all,
             year,
-            championship,
-            division,
+            wantsAnnual ? null : championship,
+            wantsAnnual ? null : division,
             teamId,
             team => MapTeamDto(team, league.Slug));
+        page.HasAnnualFinal = league.HasAnnualFinal;
+        if (wantsAnnual)
+            await FillAnnualFinalsAsync(page, league, all, year, cancellationToken);
+        return page;
     }
 
     public async Task<LeagueChampionDetailPublicDto?> GetLeagueChampionDetailAsync(
@@ -1294,7 +1304,7 @@ public class PublicStructuredService
         var league = await GetLeagueIfPublicAsync(leagueSlug, cancellationToken);
         if (league == null) return null;
 
-        var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
+        var all = await LoadVisibleLeagueChampionsAsync(league.Id, cancellationToken);
         var campaign = await TryBuildChampionCampaignAsync(league, all, year, championshipSlug, divisionSlug, cancellationToken);
         return PublicChampionsComposer.ComposeDetail(
             league,
@@ -1317,12 +1327,95 @@ public class PublicStructuredService
         var team = await ResolveTeamAsync(league.Id, teamSlug, cancellationToken);
         if (team == null) return null;
 
-        var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
+        var all = await LoadVisibleLeagueChampionsAsync(league.Id, cancellationToken);
         return PublicChampionsComposer.ComposeHonours(
             league,
             all,
             team.Id,
             t => MapTeamDto(t, league.Slug));
+    }
+
+    private async Task FillAnnualFinalsAsync(
+        LeagueChampionsPagePublicDto page,
+        League league,
+        IReadOnlyList<LeagueChampion> all,
+        int? year,
+        CancellationToken cancellationToken)
+    {
+        var sources = all.Select(title => new AnnualTitleSource(
+            title.Year,
+            title.ChampionshipName,
+            title.DivisionName,
+            title.DivisionId,
+            new AnnualTitleSide(title.TeamId, title.Team?.CompetitionName ?? string.Empty, title.Team?.EffectiveLogoUrl))).ToList();
+        var pairings = AnnualFinalBoard.Pair(sources);
+        var selectedYear = year ?? page.Filters.SelectedYear ?? pairings.Select(p => p.Year).DefaultIfEmpty().Max();
+        if (selectedYear == 0)
+            selectedYear = page.Filters.Years.FirstOrDefault();
+
+        var finals = await _db.LeagueAnnualFinals
+            .AsNoTracking()
+            .Include(f => f.Field)
+            .Where(f => f.LeagueId == league.Id && f.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+        var teams = await GetLeagueTeamsMapAsync(league.Id, cancellationToken);
+
+        page.ShowAnnual = true;
+        page.Groups = new List<LeagueChampionGroupPublicDto>();
+        page.Filters.SelectedYear = selectedYear == 0 ? null : selectedYear;
+        page.Filters.SelectedChampionship = AnnualFinalBoard.AnnualName;
+        page.Filters.SelectedChampionshipSlug = "anual";
+        page.Filters.SelectedDivision = null;
+        page.Filters.SelectedDivisionSlug = null;
+        page.AnnualFinals = pairings
+            .Where(p => selectedYear == 0 || p.Year == selectedYear)
+            .Select(p =>
+            {
+                var final = finals.FirstOrDefault(f =>
+                    f.Year == p.Year
+                    && f.DivisionKey == p.DivisionKey
+                    && f.MatchesPairing(p.Apertura.TeamId, p.Clausura.TeamId));
+                TeamPublicDto Map(Guid teamId) => teams.TryGetValue(teamId, out var team)
+                    ? MapTeamDto(team, league.Slug)
+                    : new TeamPublicDto { Id = teamId, Name = teamId == p.Apertura.TeamId ? p.Apertura.TeamName : p.Clausura.TeamName };
+
+                TeamPublicDto? winner = null;
+                if (p.SameChampion)
+                    winner = Map(p.Apertura.TeamId);
+                else if (final?.WinnerTeamId() is Guid winnerId)
+                    winner = Map(winnerId);
+
+                return new AnnualFinalPublicDto
+                {
+                    DivisionName = p.DivisionName,
+                    DivisionSlug = PublicChampionsComposer.Normalize(p.DivisionName),
+                    Apertura = Map(p.Apertura.TeamId),
+                    Clausura = Map(p.Clausura.TeamId),
+                    SameChampion = p.SameChampion,
+                    MatchDate = final?.MatchDate,
+                    StartTime = final?.StartTime?.ToString("HH:mm"),
+                    FieldName = final?.Field?.Name,
+                    Home = final == null ? null : Map(final.HomeTeamId),
+                    Away = final == null ? null : Map(final.AwayTeamId),
+                    HomeGoals = final?.HomeGoals,
+                    AwayGoals = final?.AwayGoals,
+                    HomePenalties = final?.HomePenalties,
+                    AwayPenalties = final?.AwayPenalties,
+                    Winner = winner,
+                };
+            })
+            .ToList();
+        page.TotalCount = page.AnnualFinals.Count;
+    }
+
+    private async Task<List<LeagueChampion>> LoadVisibleLeagueChampionsAsync(Guid leagueId, CancellationToken cancellationToken)
+    {
+        var titles = await LoadLeagueChampionsAsync(leagueId, cancellationToken);
+        var finals = await _db.LeagueAnnualFinals
+            .AsNoTracking()
+            .Where(f => f.LeagueId == leagueId && f.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+        return AnnualChampionSync.VisibleTitles(titles, finals);
     }
 
     private async Task<List<LeagueChampion>> LoadLeagueChampionsAsync(Guid leagueId, CancellationToken cancellationToken)

@@ -75,7 +75,7 @@ namespace FootballManager.Api.Authorization
             if (afterId.StartsWith("advertisements"))
                 return PermissionRequirement.One(PermissionCodes.Leagues);
 
-            if (afterId.StartsWith("champions"))
+            if (afterId.StartsWith("champions") || afterId.StartsWith("annual-finals"))
                 return PermissionRequirement.One(PermissionCodes.Leagues);
 
             if (afterId.Contains("document"))

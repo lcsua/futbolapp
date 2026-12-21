@@ -18,7 +18,8 @@ namespace FootballManager.Application.Dtos
         string? FacebookUrl = null,
         string? InstagramUrl = null,
         string? YouTubeUrl = null,
-        string? TikTokUrl = null);
+        string? TikTokUrl = null,
+        bool HasAnnualFinal = false);
     public record SeasonDto(Guid Id, string Name, DateOnly StartDate, DateOnly? EndDate, bool IsActive, bool IsPublic);
     public record ClubDto(Guid Id, string Name, string LogoUrl);
     public record TeamDto(

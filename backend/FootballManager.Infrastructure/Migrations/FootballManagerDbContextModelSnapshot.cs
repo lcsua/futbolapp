@@ -687,6 +687,12 @@ namespace FootballManager.Infrastructure.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("font_key");
 
+                    b.Property<bool>("HasAnnualFinal")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("has_annual_final");
+
                     b.Property<string>("HeroImageUrl")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
@@ -761,6 +767,112 @@ namespace FootballManager.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("leagues", (string)null);
+                });
+
+            modelBuilder.Entity("FootballManager.Domain.Entities.LeagueAnnualFinal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AperturaTeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("apertura_team_id");
+
+                    b.Property<int?>("AwayGoals")
+                        .HasColumnType("integer")
+                        .HasColumnName("away_goals");
+
+                    b.Property<int?>("AwayPenalties")
+                        .HasColumnType("integer")
+                        .HasColumnName("away_penalties");
+
+                    b.Property<Guid>("AwayTeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("away_team_id");
+
+                    b.Property<Guid>("ClausuraTeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("clausura_team_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DivisionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("division_id");
+
+                    b.Property<string>("DivisionKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("division_key");
+
+                    b.Property<string>("DivisionName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("division_name");
+
+                    b.Property<Guid?>("FieldId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("field_id");
+
+                    b.Property<int?>("HomeGoals")
+                        .HasColumnType("integer")
+                        .HasColumnName("home_goals");
+
+                    b.Property<int?>("HomePenalties")
+                        .HasColumnType("integer")
+                        .HasColumnName("home_penalties");
+
+                    b.Property<Guid>("HomeTeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("home_team_id");
+
+                    b.Property<Guid>("LeagueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("league_id");
+
+                    b.Property<DateOnly?>("MatchDate")
+                        .HasColumnType("date")
+                        .HasColumnName("match_date");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("start_time");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FieldId");
+
+                    b.HasIndex("LeagueId", "Year", "DivisionKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_league_annual_finals_division")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("league_annual_finals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_league_annual_finals_penalties", "(home_penalties IS NULL AND away_penalties IS NULL) OR (home_penalties IS NOT NULL AND away_penalties IS NOT NULL AND home_penalties >= 0 AND away_penalties >= 0)");
+
+                            t.HasCheckConstraint("CK_league_annual_finals_scores", "(home_goals IS NULL AND away_goals IS NULL) OR (home_goals IS NOT NULL AND away_goals IS NOT NULL AND home_goals >= 0 AND away_goals >= 0)");
+
+                            t.HasCheckConstraint("CK_league_annual_finals_year", "year >= 1900 AND year <= 2100");
+                        });
                 });
 
             modelBuilder.Entity("FootballManager.Domain.Entities.LeagueChampion", b =>
@@ -2433,6 +2545,24 @@ namespace FootballManager.Infrastructure.Migrations
                     b.Navigation("League");
 
                     b.Navigation("Season");
+                });
+
+            modelBuilder.Entity("FootballManager.Domain.Entities.LeagueAnnualFinal", b =>
+                {
+                    b.HasOne("FootballManager.Domain.Entities.Field", "Field")
+                        .WithMany()
+                        .HasForeignKey("FieldId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FootballManager.Domain.Entities.League", "League")
+                        .WithMany()
+                        .HasForeignKey("LeagueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Field");
+
+                    b.Navigation("League");
                 });
 
             modelBuilder.Entity("FootballManager.Domain.Entities.LeagueChampion", b =>

@@ -16,6 +16,7 @@ public class LeagueViewModel
     public string? InstagramUrl { get; set; }
     public string? YouTubeUrl { get; set; }
     public string? TikTokUrl { get; set; }
+    public bool HasAnnualFinal { get; set; }
 }
 
 public class TeamViewModel

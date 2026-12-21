@@ -21,5 +21,6 @@ namespace FootballManager.Application.UseCases.Leagues.UpdateLeague
         public string? TikTokUrl { get; set; }
         public bool IsPublic { get; set; }
         public bool IsActive { get; set; }
+        public bool HasAnnualFinal { get; set; }
     }
 }

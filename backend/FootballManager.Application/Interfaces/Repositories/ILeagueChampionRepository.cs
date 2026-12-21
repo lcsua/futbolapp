@@ -10,6 +10,7 @@ namespace FootballManager.Application.Interfaces.Repositories
     public interface ILeagueChampionRepository
     {
         Task<LeagueChampion?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+        Task<LeagueChampion?> FindByIdentityIncludingDeletedAsync(Guid leagueId, string identityKey, CancellationToken cancellationToken = default);
         Task<List<LeagueChampion>> ListAsync(Guid leagueId, LeagueChampionListFilter filter, CancellationToken cancellationToken = default);
         Task<bool> ExistsActiveIdentityAsync(Guid leagueId, string identityKey, Guid? excludeId, CancellationToken cancellationToken = default);
         Task<bool> TeamHasActiveTitleAsync(Guid teamId, CancellationToken cancellationToken = default);

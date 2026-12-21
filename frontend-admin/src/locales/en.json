@@ -23,7 +23,8 @@
       "users": "Users",
       "roles": "Roles",
       "ads": "Advertising",
-      "champions": "Champions"
+      "champions": "Champions",
+      "annualFinals": "Annual final"
     },
     "common": {
       "save": "Save",
@@ -541,6 +542,31 @@
         "deleteFailed": "Could not remove the photograph",
         "saveFailed": "Could not update the gallery"
       }
+    },
+    "annualFinals": {
+      "title": "Annual final of {{league}}",
+      "intro": "Once the Apertura and Clausura champions are registered, set the date, kickoff, field and score. This match does not count in the table.",
+      "year": "Year",
+      "apertura": "Apertura",
+      "clausura": "Clausura",
+      "home": "Home",
+      "date": "Date",
+      "time": "Kickoff",
+      "field": "Field",
+      "noField": "No field",
+      "homeGoals": "Home goals",
+      "awayGoals": "Away goals",
+      "homePenalties": "Home penalties",
+      "awayPenalties": "Away penalties",
+      "sameChampion": "{{team}} won both tournaments and is the annual champion.",
+      "winner": "Annual champion: {{team}}",
+      "publish": "Publish annual champion",
+      "saved": "Annual final saved.",
+      "saveFailed": "Could not save the annual final",
+      "loadError": "Could not load the annual final",
+      "empty": "The Apertura and Clausura champions for this year are not registered yet.",
+      "disabled": "Turn on the annual match in the league form to load these finals.",
+      "noLeague": "No league is selected."
     }
   }
 }

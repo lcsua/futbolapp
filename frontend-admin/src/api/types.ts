@@ -15,6 +15,7 @@ export interface League {
   instagramUrl?: string | null
   youtubeUrl?: string | null
   tiktokUrl?: string | null
+  hasAnnualFinal?: boolean
 }
 
 export interface LeagueFormData {
@@ -33,6 +34,7 @@ export interface LeagueFormData {
   instagramUrl?: string
   youtubeUrl?: string
   tiktokUrl?: string
+  hasAnnualFinal?: boolean
 }
 
 export interface LeagueFormFiles {

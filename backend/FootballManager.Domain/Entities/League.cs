@@ -13,6 +13,8 @@ namespace FootballManager.Domain.Entities
         public string LogoUrl { get; private set; }
         public bool IsActive { get; private set; }
         public bool IsPublic { get; private set; }
+        /// <summary>When true, the public hall can show the annual final between Apertura and Clausura champions.</summary>
+        public bool HasAnnualFinal { get; private set; }
 
         /// <summary>Custom public accent. Null means the MiLiga green default.</summary>
         public string? PrimaryColor { get; private set; }
@@ -86,6 +88,12 @@ namespace FootballManager.Domain.Entities
             FontKey = LeagueAppearance.NormalizeFontKey(fontKey);
             HeroImageUrl = LeagueAppearance.NormalizeImageUrl(heroImageUrl);
             TeamHeroImageUrl = LeagueAppearance.NormalizeImageUrl(teamHeroImageUrl);
+            UpdateTimestamp();
+        }
+
+        public void SetHasAnnualFinal(bool hasAnnualFinal)
+        {
+            HasAnnualFinal = hasAnnualFinal;
             UpdateTimestamp();
         }
 
