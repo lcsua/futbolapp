@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Box,
@@ -25,6 +25,8 @@ type Draft = {
   fieldId: string
   homeGoals: string
   awayGoals: string
+  homePenalties: string
+  awayPenalties: string
 }
 
 function draftFrom(division: AnnualFinalDivision): Draft {
@@ -35,7 +37,15 @@ function draftFrom(division: AnnualFinalDivision): Draft {
     fieldId: division.match?.fieldId ?? '',
     homeGoals: division.match?.homeGoals?.toString() ?? '',
     awayGoals: division.match?.awayGoals?.toString() ?? '',
+    homePenalties: division.match?.homePenalties?.toString() ?? '',
+    awayPenalties: division.match?.awayPenalties?.toString() ?? '',
   }
+}
+
+function normalizeTimeForApi(value: string): string | null {
+  const time = value.trim()
+  if (!time) return null
+  return time.length === 5 ? `${time}:00` : time
 }
 
 export function AnnualFinalsPage() {
@@ -60,12 +70,20 @@ export function AnnualFinalsPage() {
     enabled: !!leagueId,
   })
 
+  const loadedYear = useRef<number | ''>('')
+
   useEffect(() => {
     if (!boardQuery.data) return
     if (year === '' && boardQuery.data.year) setYear(boardQuery.data.year)
-    const next: Record<string, Draft> = {}
-    for (const division of boardQuery.data.divisions) next[division.divisionKey] = draftFrom(division)
-    setDrafts(next)
+    setDrafts((current) => {
+      const yearChanged = loadedYear.current !== year
+      loadedYear.current = year
+      const next = yearChanged ? {} : { ...current }
+      for (const division of boardQuery.data.divisions) {
+        if (!next[division.divisionKey]) next[division.divisionKey] = draftFrom(division)
+      }
+      return next
+    })
   }, [boardQuery.data, year])
 
   const saveMutation = useMutation({
@@ -73,22 +91,25 @@ export function AnnualFinalsPage() {
       const draft = drafts[division.divisionKey] ?? draftFrom(division)
       const homeGoals = draft.homeGoals.trim() === '' ? null : Number(draft.homeGoals)
       const awayGoals = draft.awayGoals.trim() === '' ? null : Number(draft.awayGoals)
+      const tied = homeGoals != null && awayGoals != null && homeGoals === awayGoals
       return annualFinalsService.save(leagueId!, {
         year: division.year,
         divisionName: division.divisionName,
         homeTeamId: division.sameChampion ? division.apertura.teamId : draft.homeTeamId,
         matchDate: draft.matchDate || null,
-        startTime: draft.startTime || null,
+        startTime: normalizeTimeForApi(draft.startTime),
         fieldId: draft.fieldId || null,
         homeGoals,
         awayGoals,
+        homePenalties: tied && draft.homePenalties.trim() !== '' ? Number(draft.homePenalties) : null,
+        awayPenalties: tied && draft.awayPenalties.trim() !== '' ? Number(draft.awayPenalties) : null,
       })
     },
     onSuccess: () => {
       setError(null)
       setMessage(t('annualFinals.saved'))
       void queryClient.invalidateQueries({ queryKey: ['annual-finals', leagueId] })
-      void queryClient.invalidateQueries({ queryKey: ['champions', leagueId] })
+      void queryClient.invalidateQueries({ queryKey: ['leagues', leagueId, 'champions'] })
     },
     onError: (err) => {
       setMessage(null)
@@ -223,6 +244,26 @@ export function AnnualFinalsPage() {
                         onChange={(e) => setDraft({ awayGoals: e.target.value })}
                         inputProps={{ min: 0 }}
                       />
+                      {draft.homeGoals.trim() !== '' && draft.homeGoals === draft.awayGoals && (
+                        <>
+                          <TextField
+                            size="small"
+                            type="number"
+                            label={t('annualFinals.homePenalties')}
+                            value={draft.homePenalties}
+                            onChange={(e) => setDraft({ homePenalties: e.target.value })}
+                            inputProps={{ min: 0 }}
+                          />
+                          <TextField
+                            size="small"
+                            type="number"
+                            label={t('annualFinals.awayPenalties')}
+                            value={draft.awayPenalties}
+                            onChange={(e) => setDraft({ awayPenalties: e.target.value })}
+                            inputProps={{ min: 0 }}
+                          />
+                        </>
+                      )}
                     </Box>
                   )}
 

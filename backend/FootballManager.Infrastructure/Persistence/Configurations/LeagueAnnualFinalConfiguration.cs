@@ -14,6 +14,9 @@ namespace FootballManager.Infrastructure.Persistence.Configurations
                 t.HasCheckConstraint(
                     "CK_league_annual_finals_scores",
                     "(home_goals IS NULL AND away_goals IS NULL) OR (home_goals IS NOT NULL AND away_goals IS NOT NULL AND home_goals >= 0 AND away_goals >= 0)");
+                t.HasCheckConstraint(
+                    "CK_league_annual_finals_penalties",
+                    "(home_penalties IS NULL AND away_penalties IS NULL) OR (home_penalties IS NOT NULL AND away_penalties IS NOT NULL AND home_penalties >= 0 AND away_penalties >= 0)");
             });
 
             builder.HasKey(e => e.Id);
@@ -32,6 +35,8 @@ namespace FootballManager.Infrastructure.Persistence.Configurations
             builder.Property(e => e.FieldId).HasColumnName("field_id");
             builder.Property(e => e.HomeGoals).HasColumnName("home_goals");
             builder.Property(e => e.AwayGoals).HasColumnName("away_goals");
+            builder.Property(e => e.HomePenalties).HasColumnName("home_penalties");
+            builder.Property(e => e.AwayPenalties).HasColumnName("away_penalties");
             builder.Property(e => e.CreatedAt).HasColumnName("created_at");
             builder.Property(e => e.UpdatedAt).HasColumnName("updated_at");
             builder.Property(e => e.DeletedAt).HasColumnName("deleted_at");

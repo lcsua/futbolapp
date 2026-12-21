@@ -784,6 +784,10 @@ namespace FootballManager.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("away_goals");
 
+                    b.Property<int?>("AwayPenalties")
+                        .HasColumnType("integer")
+                        .HasColumnName("away_penalties");
+
                     b.Property<Guid>("AwayTeamId")
                         .HasColumnType("uuid")
                         .HasColumnName("away_team_id");
@@ -824,6 +828,10 @@ namespace FootballManager.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("home_goals");
 
+                    b.Property<int?>("HomePenalties")
+                        .HasColumnType("integer")
+                        .HasColumnName("home_penalties");
+
                     b.Property<Guid>("HomeTeamId")
                         .HasColumnType("uuid")
                         .HasColumnName("home_team_id");
@@ -859,6 +867,8 @@ namespace FootballManager.Infrastructure.Migrations
 
                     b.ToTable("league_annual_finals", null, t =>
                         {
+                            t.HasCheckConstraint("CK_league_annual_finals_penalties", "(home_penalties IS NULL AND away_penalties IS NULL) OR (home_penalties IS NOT NULL AND away_penalties IS NOT NULL AND home_penalties >= 0 AND away_penalties >= 0)");
+
                             t.HasCheckConstraint("CK_league_annual_finals_scores", "(home_goals IS NULL AND away_goals IS NULL) OR (home_goals IS NOT NULL AND away_goals IS NOT NULL AND home_goals >= 0 AND away_goals >= 0)");
 
                             t.HasCheckConstraint("CK_league_annual_finals_year", "year >= 1900 AND year <= 2100");

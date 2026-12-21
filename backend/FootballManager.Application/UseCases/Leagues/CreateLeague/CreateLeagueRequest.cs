@@ -19,6 +19,7 @@ namespace FootballManager.Application.UseCases.Leagues.CreateLeague
         public string? TikTokUrl { get; set; }
         public bool IsPublic { get; set; }
         public bool IsActive { get; set; } = true;
+        public bool HasAnnualFinal { get; set; }
         public Guid UserId { get; set; }
 
         public CreateLeagueRequest(string name, string country, string? slug = null, string? description = null, string? logoUrl = null, bool isPublic = false, bool isActive = true, Guid userId = default)

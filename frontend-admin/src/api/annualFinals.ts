@@ -16,6 +16,8 @@ export type AnnualFinalMatch = {
   fieldName: string | null
   homeGoals: number | null
   awayGoals: number | null
+  homePenalties: number | null
+  awayPenalties: number | null
   winnerTeamId: string | null
 }
 
@@ -47,6 +49,8 @@ export type SaveAnnualFinalPayload = {
   fieldId?: string | null
   homeGoals?: number | null
   awayGoals?: number | null
+  homePenalties?: number | null
+  awayPenalties?: number | null
 }
 
 export const annualFinalsService = {

@@ -141,7 +141,8 @@ public class V2LeagueController : Controller
         [FromQuery] int? year,
         [FromQuery] string? championship,
         [FromQuery] string? division,
-        [FromQuery] string? season)
+        [FromQuery] string? season,
+        [FromQuery] string? vista)
     {
         var league = await _leagueService.GetLeagueBySlugAsync(slug);
         if (league == null) return NotFound();
@@ -153,6 +154,7 @@ public class V2LeagueController : Controller
 
         // Landing on Campeones for a just-finished season should open that edition, not older history.
         if (!year.HasValue && string.IsNullOrWhiteSpace(championship)
+            && !string.Equals(vista, "anual", StringComparison.OrdinalIgnoreCase)
             && nav.Phase == LeagueSeasonPhase.FinishedWithChampions
             && nav.PreferredChampionYear.HasValue)
         {
@@ -160,7 +162,7 @@ public class V2LeagueController : Controller
             championship = nav.PreferredChampionshipSlug;
         }
 
-        var pageTask = _leagueService.GetChampionsAsync(slug, year, championship, division);
+        var pageTask = _leagueService.GetChampionsAsync(slug, year, championship, division, vista: vista);
         var heroTask = ApplySeasonHeroStatsAsync(slug, meta, season);
         await Task.WhenAll(pageTask, heroTask);
         var model = await pageTask ?? new ChampionsPageViewModel

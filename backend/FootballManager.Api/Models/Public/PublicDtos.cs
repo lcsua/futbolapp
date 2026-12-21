@@ -530,6 +530,8 @@ public class AnnualFinalPublicDto
     public TeamPublicDto? Away { get; set; }
     public int? HomeGoals { get; set; }
     public int? AwayGoals { get; set; }
+    public int? HomePenalties { get; set; }
+    public int? AwayPenalties { get; set; }
     public TeamPublicDto? Winner { get; set; }
 }
 

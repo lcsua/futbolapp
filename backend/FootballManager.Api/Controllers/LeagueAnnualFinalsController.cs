@@ -47,6 +47,8 @@ namespace FootballManager.Api.Controllers
                 FieldId = body.FieldId,
                 HomeGoals = body.HomeGoals,
                 AwayGoals = body.AwayGoals,
+                HomePenalties = body.HomePenalties,
+                AwayPenalties = body.AwayPenalties,
             }, cancellationToken);
 
             return Ok(saved);
@@ -69,5 +71,7 @@ namespace FootballManager.Api.Controllers
         public Guid? FieldId { get; set; }
         public int? HomeGoals { get; set; }
         public int? AwayGoals { get; set; }
+        public int? HomePenalties { get; set; }
+        public int? AwayPenalties { get; set; }
     }
 }

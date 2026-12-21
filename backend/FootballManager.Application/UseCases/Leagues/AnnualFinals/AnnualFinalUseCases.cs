@@ -28,6 +28,8 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
         public string? FieldName { get; init; }
         public int? HomeGoals { get; init; }
         public int? AwayGoals { get; init; }
+        public int? HomePenalties { get; init; }
+        public int? AwayPenalties { get; init; }
         public Guid? WinnerTeamId { get; init; }
     }
 
@@ -64,6 +66,8 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
         public Guid? FieldId { get; set; }
         public int? HomeGoals { get; set; }
         public int? AwayGoals { get; set; }
+        public int? HomePenalties { get; set; }
+        public int? AwayPenalties { get; set; }
     }
 
     public interface IGetAnnualFinalBoardUseCase
@@ -146,7 +150,7 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
             {
                 winner = ToTeam(pairing.Apertura);
             }
-            else if (final?.WinnerTeamId() is Guid winnerId)
+            else if (final != null && final.MatchesPairing(pairing.Apertura.TeamId, pairing.Clausura.TeamId) && final.WinnerTeamId() is Guid winnerId)
             {
                 winner = winnerId == pairing.Apertura.TeamId ? ToTeam(pairing.Apertura) : ToTeam(pairing.Clausura);
             }
@@ -160,7 +164,7 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
                 Apertura = ToTeam(pairing.Apertura),
                 Clausura = ToTeam(pairing.Clausura),
                 SameChampion = pairing.SameChampion,
-                Match = final == null ? null : new AnnualFinalMatchDto
+                Match = final == null || !final.MatchesPairing(pairing.Apertura.TeamId, pairing.Clausura.TeamId) ? null : new AnnualFinalMatchDto
                 {
                     Id = final.Id,
                     HomeTeamId = final.HomeTeamId,
@@ -171,6 +175,8 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
                     FieldName = final.Field?.Name,
                     HomeGoals = final.HomeGoals,
                     AwayGoals = final.AwayGoals,
+                    HomePenalties = final.HomePenalties,
+                    AwayPenalties = final.AwayPenalties,
                     WinnerTeamId = final.WinnerTeamId(),
                 },
                 Winner = winner,
@@ -247,6 +253,14 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
                 throw new BusinessException("Cargá los dos goles, o dejá el resultado vacío.");
             if (request.HomeGoals is < 0 || request.AwayGoals is < 0)
                 throw new BusinessException("Los goles no pueden ser negativos.");
+            if (request.HomePenalties.HasValue != request.AwayPenalties.HasValue)
+                throw new BusinessException("Cargá los dos penales, o dejalos vacíos.");
+            if (request.HomePenalties is < 0 || request.AwayPenalties is < 0)
+                throw new BusinessException("Los penales no pueden ser negativos.");
+            if (request.HomePenalties.HasValue && (!request.HomeGoals.HasValue || request.HomeGoals != request.AwayGoals))
+                throw new BusinessException("Los penales solo se cargan si el partido terminó empatado.");
+            if (request.HomePenalties.HasValue && request.HomePenalties == request.AwayPenalties)
+                throw new BusinessException("Los penales tienen que definir un ganador.");
 
             var homeTeamId = request.HomeTeamId ?? pairing.Apertura.TeamId;
             if (homeTeamId != pairing.Apertura.TeamId && homeTeamId != pairing.Clausura.TeamId)
@@ -276,7 +290,9 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
                 request.StartTime,
                 request.FieldId,
                 request.HomeGoals,
-                request.AwayGoals);
+                request.AwayGoals,
+                request.HomeGoals.HasValue && request.HomeGoals == request.AwayGoals ? request.HomePenalties : null,
+                request.HomeGoals.HasValue && request.HomeGoals == request.AwayGoals ? request.AwayPenalties : null);
 
             await SyncAnnualChampionAsync(league, pairing, final.WinnerTeamId(), request.MatchDate, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -305,7 +321,8 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
                 if (existing != null)
                 {
                     var tracked = await _champions.GetByIdAsync(existing.Id, cancellationToken);
-                    tracked?.SoftDeleteWithPhotos();
+                    if (tracked != null && tracked.Photos.All(photo => photo.DeletedAt != null))
+                        tracked.SoftDeleteWithPhotos();
                 }
                 return;
             }

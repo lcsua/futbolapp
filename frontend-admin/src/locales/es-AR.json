@@ -556,6 +556,8 @@
       "noField": "Sin cancha",
       "homeGoals": "Goles local",
       "awayGoals": "Goles visitante",
+      "homePenalties": "Penales local",
+      "awayPenalties": "Penales visitante",
       "sameChampion": "{{team}} ganó los dos torneos y es el campeón anual.",
       "winner": "Campeón anual: {{team}}",
       "publish": "Publicar campeón anual",

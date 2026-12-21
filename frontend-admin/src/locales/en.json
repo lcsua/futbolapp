@@ -556,6 +556,8 @@
       "noField": "No field",
       "homeGoals": "Home goals",
       "awayGoals": "Away goals",
+      "homePenalties": "Home penalties",
+      "awayPenalties": "Away penalties",
       "sameChampion": "{{team}} won both tournaments and is the annual champion.",
       "winner": "Annual champion: {{team}}",
       "publish": "Publish annual champion",

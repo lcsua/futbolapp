@@ -1271,15 +1271,14 @@ public class PublicStructuredService
         string? championship,
         string? division,
         Guid? teamId,
+        string? view = null,
         CancellationToken cancellationToken = default)
     {
         var league = await GetLeagueIfPublicAsync(leagueSlug, cancellationToken);
         if (league == null) return null;
 
         var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
-        var wantsAnnual = league.HasAnnualFinal && AnnualFinalBoard.IsAnnual(championship);
-        if (!league.HasAnnualFinal && AnnualFinalBoard.IsAnnual(championship))
-            championship = null;
+        var wantsAnnual = league.HasAnnualFinal && string.Equals(view?.Trim(), "anual", StringComparison.OrdinalIgnoreCase);
 
         var page = PublicChampionsComposer.ComposePage(
             league,
@@ -1372,7 +1371,10 @@ public class PublicStructuredService
             .Where(p => selectedYear == 0 || p.Year == selectedYear)
             .Select(p =>
             {
-                var final = finals.FirstOrDefault(f => f.Year == p.Year && f.DivisionKey == p.DivisionKey);
+                var final = finals.FirstOrDefault(f =>
+                    f.Year == p.Year
+                    && f.DivisionKey == p.DivisionKey
+                    && f.MatchesPairing(p.Apertura.TeamId, p.Clausura.TeamId));
                 TeamPublicDto Map(Guid teamId) => teams.TryGetValue(teamId, out var team)
                     ? MapTeamDto(team, league.Slug)
                     : new TeamPublicDto { Id = teamId, Name = teamId == p.Apertura.TeamId ? p.Apertura.TeamName : p.Clausura.TeamName };
@@ -1397,6 +1399,8 @@ public class PublicStructuredService
                     Away = final == null ? null : Map(final.AwayTeamId),
                     HomeGoals = final?.HomeGoals,
                     AwayGoals = final?.AwayGoals,
+                    HomePenalties = final?.HomePenalties,
+                    AwayPenalties = final?.AwayPenalties,
                     Winner = winner,
                 };
             })

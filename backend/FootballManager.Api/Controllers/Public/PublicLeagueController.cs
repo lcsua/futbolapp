@@ -125,9 +125,10 @@ public class PublicLeagueController : ControllerBase
         [FromQuery] int? year,
         [FromQuery] string? championship,
         [FromQuery] string? division,
-        [FromQuery] Guid? teamId)
+        [FromQuery] Guid? teamId,
+        [FromQuery] string? vista)
     {
-        var result = await _service.GetLeagueChampionsAsync(leagueSlug, year, championship, division, teamId);
+        var result = await _service.GetLeagueChampionsAsync(leagueSlug, year, championship, division, teamId, vista);
         if (result == null) return NotFound();
         Response.Headers.CacheControl = "public, max-age=300";
         return Ok(result);

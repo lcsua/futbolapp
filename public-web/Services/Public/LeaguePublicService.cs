@@ -299,17 +299,20 @@ public class LeaguePublicService
         int? year = null,
         string? championship = null,
         string? division = null,
-        Guid? teamId = null)
+        Guid? teamId = null,
+        string? vista = null)
     {
         var parts = new List<string>();
         if (year.HasValue) parts.Add($"year={year.Value}");
         var champ = string.IsNullOrWhiteSpace(championship) ? null : championship.Trim();
         var div = string.IsNullOrWhiteSpace(division) ? null : division.Trim();
+        var annualView = string.Equals(vista?.Trim(), "anual", StringComparison.OrdinalIgnoreCase) ? "anual" : null;
         if (!string.IsNullOrWhiteSpace(champ)) parts.Add("championship=" + Uri.EscapeDataString(champ));
         if (!string.IsNullOrWhiteSpace(div)) parts.Add("division=" + Uri.EscapeDataString(div));
         if (teamId.HasValue) parts.Add("teamId=" + teamId.Value);
+        if (annualView != null) parts.Add("vista=anual");
         var query = parts.Count == 0 ? string.Empty : "?" + string.Join("&", parts);
-        var cacheKey = $"campeones_{leagueSlug}_{year?.ToString() ?? "default"}_{(champ?.ToLowerInvariant() ?? "all")}_{(div?.ToLowerInvariant() ?? "all")}_{teamId?.ToString() ?? "any"}";
+        var cacheKey = $"campeones_{leagueSlug}_{year?.ToString() ?? "default"}_{(champ?.ToLowerInvariant() ?? "all")}_{(div?.ToLowerInvariant() ?? "all")}_{teamId?.ToString() ?? "any"}_{annualView ?? "salon"}";
         if (_cache.TryGetValue(cacheKey, out ChampionsPageViewModel? cached) && cached != null)
             return cached;
 

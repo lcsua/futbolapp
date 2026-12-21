@@ -84,8 +84,8 @@
             ? Url.Content($"~/ligas/{leagueSlug}/campeones?year={salonYear.Value}")
             : Url.Content($"~/ligas/{leagueSlug}/campeones");
         var annualHref = salonYear.HasValue
-            ? Url.Content($"~/ligas/{leagueSlug}/campeones?year={salonYear.Value}&championship=anual")
-            : Url.Content($"~/ligas/{leagueSlug}/campeones?championship=anual");
+            ? Url.Content($"~/ligas/{leagueSlug}/campeones?year={salonYear.Value}&vista=anual")
+            : Url.Content($"~/ligas/{leagueSlug}/campeones?vista=anual");
         <nav class="v2-champions-editions" aria-label="Ediciones del salón">
             <a class="v2-champions-editions__link @(showAnnual ? null : "is-active")" href="@salonHref">Salón</a>
             <a class="v2-champions-editions__link @(showAnnual ? "is-active" : null)" href="@annualHref">Anual</a>
@@ -124,7 +124,7 @@
                       aria-label="Filtros del salón de campeones">
                     @if (showAnnual)
                     {
-                        <input type="hidden" name="championship" value="anual" />
+                        <input type="hidden" name="vista" value="anual" />
                     }
                     <div class="v2-filter-bar__group">
                         <label for="v2-champions-year">Año</label>
@@ -239,6 +239,10 @@
                                     @if (final.HomeGoals.HasValue && final.AwayGoals.HasValue)
                                     {
                                         <strong>@final.HomeGoals - @final.AwayGoals</strong>
+                                        @if (final.HomePenalties.HasValue && final.AwayPenalties.HasValue)
+                                        {
+                                            <small>Penales @final.HomePenalties - @final.AwayPenalties</small>
+                                        }
                                     }
                                     else
                                     {

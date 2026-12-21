@@ -37,6 +37,18 @@ public class AnnualFinalBoardTests
     }
 
     [Fact]
+    public void Division_names_that_differ_only_by_accent_are_the_same_final()
+    {
+        var pairs = AnnualFinalBoard.Pair(new[]
+        {
+            Title(2026, "Apertura", "Division A", Apertura, "Balak"),
+            Title(2026, "Clausura", "División A", Clausura, "Puesto Viejo"),
+        });
+
+        Assert.Single(pairs);
+    }
+
+    [Fact]
     public void Missing_one_tournament_does_not_create_a_final()
     {
         var pairs = AnnualFinalBoard.Pair(new[]

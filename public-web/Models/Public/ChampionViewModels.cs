@@ -26,6 +26,8 @@ public class AnnualFinalViewModel
     public TeamViewModel? Away { get; set; }
     public int? HomeGoals { get; set; }
     public int? AwayGoals { get; set; }
+    public int? HomePenalties { get; set; }
+    public int? AwayPenalties { get; set; }
     public TeamViewModel? Winner { get; set; }
 }
 

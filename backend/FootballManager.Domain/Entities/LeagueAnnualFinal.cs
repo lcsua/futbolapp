@@ -21,6 +21,8 @@ namespace FootballManager.Domain.Entities
         public virtual Field? Field { get; private set; }
         public int? HomeGoals { get; private set; }
         public int? AwayGoals { get; private set; }
+        public int? HomePenalties { get; private set; }
+        public int? AwayPenalties { get; private set; }
 
         protected LeagueAnnualFinal() { }
 
@@ -43,7 +45,9 @@ namespace FootballManager.Domain.Entities
             TimeOnly? startTime,
             Guid? fieldId,
             int? homeGoals,
-            int? awayGoals)
+            int? awayGoals,
+            int? homePenalties,
+            int? awayPenalties)
         {
             AperturaTeamId = aperturaTeamId;
             ClausuraTeamId = clausuraTeamId;
@@ -54,14 +58,23 @@ namespace FootballManager.Domain.Entities
             FieldId = fieldId;
             HomeGoals = homeGoals;
             AwayGoals = awayGoals;
+            HomePenalties = homePenalties;
+            AwayPenalties = awayPenalties;
             UpdateTimestamp();
         }
 
+        public bool MatchesPairing(Guid aperturaTeamId, Guid clausuraTeamId)
+            => AperturaTeamId == aperturaTeamId && ClausuraTeamId == clausuraTeamId;
+
         public Guid? WinnerTeamId()
         {
-            if (!HomeGoals.HasValue || !AwayGoals.HasValue || HomeGoals == AwayGoals)
+            if (!HomeGoals.HasValue || !AwayGoals.HasValue)
                 return null;
-            return HomeGoals > AwayGoals ? HomeTeamId : AwayTeamId;
+            if (HomeGoals != AwayGoals)
+                return HomeGoals > AwayGoals ? HomeTeamId : AwayTeamId;
+            if (!HomePenalties.HasValue || !AwayPenalties.HasValue || HomePenalties == AwayPenalties)
+                return null;
+            return HomePenalties > AwayPenalties ? HomeTeamId : AwayTeamId;
         }
     }
 }
