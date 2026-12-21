@@ -66,6 +66,18 @@ namespace FootballManager.Domain.Entities
         public bool MatchesPairing(Guid aperturaTeamId, Guid clausuraTeamId)
             => AperturaTeamId == aperturaTeamId && ClausuraTeamId == clausuraTeamId;
 
+        public void ClearResult()
+        {
+            if (HomeGoals == null && AwayGoals == null && HomePenalties == null && AwayPenalties == null)
+                return;
+
+            HomeGoals = null;
+            AwayGoals = null;
+            HomePenalties = null;
+            AwayPenalties = null;
+            UpdateTimestamp();
+        }
+
         public Guid? WinnerTeamId()
         {
             if (!HomeGoals.HasValue || !AwayGoals.HasValue)

@@ -29,6 +29,21 @@ namespace FootballManager.Infrastructure.Repositories
                 .SingleOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, cancellationToken);
         }
 
+        public async Task<LeagueChampion?> FindByIdentityIncludingDeletedAsync(
+            Guid leagueId,
+            string identityKey,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.LeagueChampions
+                .Include(c => c.Team)
+                    .ThenInclude(t => t.Club)
+                .Include(c => c.Photos.Where(p => p.DeletedAt == null))
+                .Where(c => c.LeagueId == leagueId && c.IdentityKey == identityKey)
+                .OrderBy(c => c.DeletedAt == null ? 0 : 1)
+                .ThenByDescending(c => c.UpdatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
         /// <summary>
         /// Keeps Team/Club out of the UPDATE batch and forces new gallery rows to Insert.
         /// Avoids false DbUpdateConcurrencyException when EF mis-tracks photos as Modified.

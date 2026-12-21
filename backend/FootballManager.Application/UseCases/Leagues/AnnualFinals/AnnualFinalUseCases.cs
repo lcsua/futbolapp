@@ -200,28 +200,28 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
     public sealed class SaveAnnualFinalUseCase : ISaveAnnualFinalUseCase
     {
         private readonly ILeagueRepository _leagues;
-        private readonly ITeamRepository _teams;
         private readonly IFieldRepository _fields;
         private readonly ILeagueChampionRepository _champions;
         private readonly ILeagueAnnualFinalRepository _finals;
         private readonly IUserLeagueRepository _userLeagues;
+        private readonly IAnnualChampionSync _annualChampions;
         private readonly IUnitOfWork _unitOfWork;
 
         public SaveAnnualFinalUseCase(
             ILeagueRepository leagues,
-            ITeamRepository teams,
             IFieldRepository fields,
             ILeagueChampionRepository champions,
             ILeagueAnnualFinalRepository finals,
             IUserLeagueRepository userLeagues,
+            IAnnualChampionSync annualChampions,
             IUnitOfWork unitOfWork)
         {
             _leagues = leagues;
-            _teams = teams;
             _fields = fields;
             _champions = champions;
             _finals = finals;
             _userLeagues = userLeagues;
+            _annualChampions = annualChampions;
             _unitOfWork = unitOfWork;
         }
 
@@ -244,7 +244,7 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
 
             if (pairing.SameChampion)
             {
-                await SyncAnnualChampionAsync(league, pairing, pairing.Apertura.TeamId, request.MatchDate, cancellationToken);
+                await _annualChampions.PublishAsync(league, pairing, pairing.Apertura.TeamId, request.MatchDate, cancellationToken);
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 return GetAnnualFinalBoardUseCase.ToDivision(pairing, null);
             }
@@ -294,62 +294,11 @@ namespace FootballManager.Application.UseCases.Leagues.AnnualFinals
                 request.HomeGoals.HasValue && request.HomeGoals == request.AwayGoals ? request.HomePenalties : null,
                 request.HomeGoals.HasValue && request.HomeGoals == request.AwayGoals ? request.AwayPenalties : null);
 
-            await SyncAnnualChampionAsync(league, pairing, final.WinnerTeamId(), request.MatchDate, cancellationToken);
+            await _annualChampions.PublishAsync(league, pairing, final.WinnerTeamId(), request.MatchDate, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             var saved = await _finals.FindAsync(request.LeagueId, request.Year, divisionKey, cancellationToken);
             return GetAnnualFinalBoardUseCase.ToDivision(pairing, saved);
-        }
-
-        private async Task SyncAnnualChampionAsync(
-            League league,
-            AnnualPairing pairing,
-            Guid? winnerTeamId,
-            DateOnly? wonAt,
-            CancellationToken cancellationToken)
-        {
-            var identity = LeagueChampion.BuildIdentityKey(pairing.Year, AnnualFinalBoard.AnnualName, pairing.DivisionName);
-            var existing = (await _champions.ListAsync(league.Id, new LeagueChampionListFilter
-            {
-                Year = pairing.Year,
-                Championship = AnnualFinalBoard.AnnualName,
-                Division = pairing.DivisionName,
-            }, cancellationToken)).FirstOrDefault(c => c.IdentityKey == identity);
-
-            if (!winnerTeamId.HasValue)
-            {
-                if (existing != null)
-                {
-                    var tracked = await _champions.GetByIdAsync(existing.Id, cancellationToken);
-                    if (tracked != null && tracked.Photos.All(photo => photo.DeletedAt != null))
-                        tracked.SoftDeleteWithPhotos();
-                }
-                return;
-            }
-
-            var team = await _teams.GetByIdAsync(winnerTeamId.Value, cancellationToken)
-                ?? throw new BusinessException("No se encontró el equipo campeón.");
-            if (team.LeagueId != league.Id)
-                throw new BusinessException("El campeón no pertenece a esta liga.");
-
-            if (existing == null)
-            {
-                var champion = new LeagueChampion(
-                    league,
-                    team,
-                    pairing.Year,
-                    AnnualFinalBoard.AnnualName,
-                    pairing.DivisionName,
-                    seasonId: null,
-                    divisionId: pairing.DivisionId,
-                    wonAt: wonAt);
-                await _champions.AddAsync(champion, cancellationToken);
-                return;
-            }
-
-            var current = await _champions.GetByIdAsync(existing.Id, cancellationToken)
-                ?? throw new KeyNotFoundException("No se encontró el campeón anual.");
-            current.Update(team, pairing.Year, AnnualFinalBoard.AnnualName, pairing.DivisionName, null, pairing.DivisionId, wonAt, current.Notes);
         }
     }
 }

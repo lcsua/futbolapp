@@ -2,6 +2,7 @@ using FootballManager.Api.Authorization;
 using FootballManager.Application.Exceptions;
 using FootballManager.Application.Interfaces.Repositories;
 using FootballManager.Application.UseCases.Leagues.AdvertisementImages;
+using FootballManager.Application.UseCases.Leagues.AnnualFinals;
 using FootballManager.Application.UseCases.Leagues.LeagueChampions;
 using FootballManager.Domain.Authorization;
 using FootballManager.Domain.Entities;
@@ -377,6 +378,7 @@ public class LeagueChampionUseCaseTests
         public FakeLeagueRepository Leagues { get; }
         public FakeTeamRepository Teams { get; set; } = new();
         public FakeChampionRepository Champions { get; set; } = new();
+        public FakeAnnualFinalRepository AnnualFinals { get; } = new();
         public FakeUserLeagueRepository UserLeagues { get; } = new();
         public FakeUnitOfWork UnitOfWork { get; } = new();
         public List<DivisionSeasonLink> Links { get; } = new();
@@ -401,9 +403,10 @@ public class LeagueChampionUseCaseTests
 
         public void Rebind()
         {
-            CreateUseCase = new CreateLeagueChampionUseCase(Leagues, Teams, Champions, UserLeagues, UnitOfWork);
-            Update = new UpdateLeagueChampionUseCase(Teams, Champions, UserLeagues, UnitOfWork);
-            Delete = new DeleteLeagueChampionUseCase(Champions, UserLeagues, UnitOfWork);
+            var annualChampions = new AnnualChampionSync(Champions, AnnualFinals, Teams);
+            CreateUseCase = new CreateLeagueChampionUseCase(Leagues, Teams, Champions, UserLeagues, annualChampions, UnitOfWork);
+            Update = new UpdateLeagueChampionUseCase(Teams, Champions, UserLeagues, annualChampions, UnitOfWork);
+            Delete = new DeleteLeagueChampionUseCase(Champions, UserLeagues, annualChampions, UnitOfWork);
             List = new GetLeagueChampionsUseCase(Champions, UserLeagues);
             GetOne = new GetLeagueChampionUseCase(Champions, UserLeagues);
             AddPhotos = new AddLeagueChampionPhotosUseCase(Champions, UserLeagues, UnitOfWork);
@@ -430,6 +433,13 @@ public class LeagueChampionUseCaseTests
 
         public Task<LeagueChampion?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
             => Task.FromResult(Items.SingleOrDefault(c => c.Id == id && c.DeletedAt == null));
+
+        public Task<LeagueChampion?> FindByIdentityIncludingDeletedAsync(Guid leagueId, string identityKey, CancellationToken cancellationToken = default)
+            => Task.FromResult(Items
+                .Where(c => c.LeagueId == leagueId && c.IdentityKey == identityKey)
+                .OrderBy(c => c.DeletedAt == null ? 0 : 1)
+                .ThenByDescending(c => c.UpdatedAt)
+                .FirstOrDefault());
 
         public Task<List<LeagueChampion>> ListAsync(Guid leagueId, LeagueChampionListFilter filter, CancellationToken cancellationToken = default)
         {
@@ -492,6 +502,24 @@ public class LeagueChampionUseCaseTests
         public void PreparePhotoSave(LeagueChampion champion, IEnumerable<LeagueChampionPhoto> newPhotos)
         {
             // No-op for the in-memory fake.
+        }
+    }
+
+    private sealed class FakeAnnualFinalRepository : ILeagueAnnualFinalRepository
+    {
+        public List<LeagueAnnualFinal> Items { get; } = new();
+
+        public Task<List<LeagueAnnualFinal>> ListAsync(Guid leagueId, CancellationToken cancellationToken = default)
+            => Task.FromResult(Items.Where(f => f.LeagueId == leagueId && f.DeletedAt == null).ToList());
+
+        public Task<LeagueAnnualFinal?> FindAsync(Guid leagueId, int year, string divisionKey, CancellationToken cancellationToken = default)
+            => Task.FromResult(Items.SingleOrDefault(f =>
+                f.LeagueId == leagueId && f.Year == year && f.DivisionKey == divisionKey && f.DeletedAt == null));
+
+        public Task AddAsync(LeagueAnnualFinal final, CancellationToken cancellationToken = default)
+        {
+            Items.Add(final);
+            return Task.CompletedTask;
         }
     }
 

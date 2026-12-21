@@ -1277,7 +1277,7 @@ public class PublicStructuredService
         var league = await GetLeagueIfPublicAsync(leagueSlug, cancellationToken);
         if (league == null) return null;
 
-        var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
+        var all = await LoadVisibleLeagueChampionsAsync(league.Id, cancellationToken);
         var wantsAnnual = league.HasAnnualFinal && string.Equals(view?.Trim(), "anual", StringComparison.OrdinalIgnoreCase);
 
         var page = PublicChampionsComposer.ComposePage(
@@ -1304,7 +1304,7 @@ public class PublicStructuredService
         var league = await GetLeagueIfPublicAsync(leagueSlug, cancellationToken);
         if (league == null) return null;
 
-        var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
+        var all = await LoadVisibleLeagueChampionsAsync(league.Id, cancellationToken);
         var campaign = await TryBuildChampionCampaignAsync(league, all, year, championshipSlug, divisionSlug, cancellationToken);
         return PublicChampionsComposer.ComposeDetail(
             league,
@@ -1327,7 +1327,7 @@ public class PublicStructuredService
         var team = await ResolveTeamAsync(league.Id, teamSlug, cancellationToken);
         if (team == null) return null;
 
-        var all = await LoadLeagueChampionsAsync(league.Id, cancellationToken);
+        var all = await LoadVisibleLeagueChampionsAsync(league.Id, cancellationToken);
         return PublicChampionsComposer.ComposeHonours(
             league,
             all,
@@ -1406,6 +1406,16 @@ public class PublicStructuredService
             })
             .ToList();
         page.TotalCount = page.AnnualFinals.Count;
+    }
+
+    private async Task<List<LeagueChampion>> LoadVisibleLeagueChampionsAsync(Guid leagueId, CancellationToken cancellationToken)
+    {
+        var titles = await LoadLeagueChampionsAsync(leagueId, cancellationToken);
+        var finals = await _db.LeagueAnnualFinals
+            .AsNoTracking()
+            .Where(f => f.LeagueId == leagueId && f.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+        return AnnualChampionSync.VisibleTitles(titles, finals);
     }
 
     private async Task<List<LeagueChampion>> LoadLeagueChampionsAsync(Guid leagueId, CancellationToken cancellationToken)

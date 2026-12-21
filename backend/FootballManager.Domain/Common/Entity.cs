@@ -26,5 +26,14 @@ namespace FootballManager.Domain.Common
             DeletedAt = DateTime.UtcNow;
             UpdateTimestamp();
         }
+
+        public void Restore()
+        {
+            if (DeletedAt == null)
+                return;
+
+            DeletedAt = null;
+            UpdateTimestamp();
+        }
     }
 }
