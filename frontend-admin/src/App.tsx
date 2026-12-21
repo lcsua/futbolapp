@@ -40,6 +40,7 @@ import { UsersPage } from './pages/UsersPage'
 import { RolesPage } from './pages/RolesPage'
 import { LeagueAdsPage } from './pages/LeagueAdsPage'
 import { LeagueChampionsPage } from './pages/LeagueChampionsPage'
+import { AnnualFinalsPage } from './pages/AnnualFinalsPage'
 
 export default function App() {
   return (
@@ -85,6 +86,7 @@ export default function App() {
           <Route path="leagues/:leagueId/fields/:fieldId/edit" element={<EditFieldPage />} />
           <Route path="leagues/:leagueId/ads" element={<LeagueAdsPage />} />
           <Route path="leagues/:leagueId/champions" element={<LeagueChampionsPage />} />
+          <Route path="leagues/:leagueId/annual-finals" element={<AnnualFinalsPage />} />
           <Route path="leagues/:leagueId/competition-rules" element={<CompetitionRulesPage />} />
           <Route path="leagues/:leagueId/match-rules" element={<MatchRulesPage />} />
           <Route
@@ -117,6 +119,7 @@ export default function App() {
             <Route path="fields/:fieldId/edit" element={<EditFieldPage />} />
             <Route path="ads" element={<LeagueAdsPage />} />
             <Route path="champions" element={<LeagueChampionsPage />} />
+            <Route path="annual-finals" element={<AnnualFinalsPage />} />
             <Route path="competition-rules" element={<CompetitionRulesPage />} />
             <Route path="match-rules" element={<MatchRulesPage />} />
             <Route

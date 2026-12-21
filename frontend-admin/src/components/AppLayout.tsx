@@ -44,6 +44,7 @@ const NAV_ITEMS = [
   { to: '/', txKey: 'nav.leagues', icon: <EmojiEventsIcon />, permission: null },
   { to: '/seasons', txKey: 'nav.seasons', icon: <CalendarMonthIcon />, permission: 'seasons' },
   { to: '/champions', txKey: 'nav.champions', icon: <WorkspacePremiumIcon />, permission: 'leagues' },
+  { to: '/annual-finals', txKey: 'nav.annualFinals', icon: <EmojiEventsIcon />, permission: 'leagues' },
   { to: '/season-setup', txKey: 'nav.seasonSetup', icon: <SettingsIcon />, permission: 'season_setup' },
   { to: '/season-setup/advanced', txKey: 'nav.advancedSeasonSetup', icon: <SettingsIcon />, permission: 'season_setup' },
   { to: '/divisions', txKey: 'nav.divisions', icon: <ViewListIcon />, permission: 'divisions' },
@@ -80,6 +81,7 @@ function permissionForPath(pathname: string): string | null {
   if (path.startsWith('/fields')) return 'fields'
   if (path.startsWith('/ads')) return 'leagues'
   if (path.startsWith('/champions')) return 'leagues'
+  if (path.startsWith('/annual-finals')) return 'leagues'
   if (path.startsWith('/clubs')) return 'clubs'
   if (path.startsWith('/teams')) return 'teams'
   if (path.startsWith('/divisions')) return 'divisions'
@@ -117,9 +119,11 @@ export function AppLayout() {
           const scopedPath = location.pathname.replace(/^\/leagues\/[^/]+/, '') || location.pathname
           const selected =
             to === '/'
-              ? location.pathname === '/' || (location.pathname.startsWith('/leagues') && !location.pathname.includes('/champions'))
+              ? location.pathname === '/' || (location.pathname.startsWith('/leagues') && !location.pathname.includes('/champions') && !location.pathname.includes('/annual-finals'))
               : to === '/champions'
                 ? scopedPath === '/champions' || scopedPath.startsWith('/champions/')
+              : to === '/annual-finals'
+                ? scopedPath === '/annual-finals' || scopedPath.startsWith('/annual-finals/')
               : to === '/teams'
                 ? location.pathname === '/teams' || (location.pathname.startsWith('/teams/') && location.pathname !== '/teams/bulk')
                 : to === '/ads'

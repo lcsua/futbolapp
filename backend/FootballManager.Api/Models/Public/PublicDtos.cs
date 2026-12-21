@@ -29,6 +29,7 @@ public class LeaguePublicDto
     public string? InstagramUrl { get; set; }
     public string? YouTubeUrl { get; set; }
     public string? TikTokUrl { get; set; }
+    public bool HasAnnualFinal { get; set; }
 }
 
 public class TeamPublicDto
@@ -510,6 +511,26 @@ public class LeagueChampionsPagePublicDto
     public LeagueChampionsFilterPublicDto Filters { get; set; } = new();
     public List<LeagueChampionGroupPublicDto> Groups { get; set; } = new();
     public int TotalCount { get; set; }
+    public bool HasAnnualFinal { get; set; }
+    public bool ShowAnnual { get; set; }
+    public List<AnnualFinalPublicDto> AnnualFinals { get; set; } = new();
+}
+
+public class AnnualFinalPublicDto
+{
+    public string DivisionName { get; set; } = string.Empty;
+    public string DivisionSlug { get; set; } = string.Empty;
+    public TeamPublicDto Apertura { get; set; } = new();
+    public TeamPublicDto Clausura { get; set; } = new();
+    public bool SameChampion { get; set; }
+    public DateOnly? MatchDate { get; set; }
+    public string? StartTime { get; set; }
+    public string? FieldName { get; set; }
+    public TeamPublicDto? Home { get; set; }
+    public TeamPublicDto? Away { get; set; }
+    public int? HomeGoals { get; set; }
+    public int? AwayGoals { get; set; }
+    public TeamPublicDto? Winner { get; set; }
 }
 
 public class LeagueChampionsFilterPublicDto

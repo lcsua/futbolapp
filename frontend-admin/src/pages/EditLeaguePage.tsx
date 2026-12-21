@@ -98,6 +98,7 @@ export function EditLeaguePage() {
     instagramUrl: league.instagramUrl ?? '',
     youtubeUrl: league.youtubeUrl ?? '',
     tiktokUrl: league.tiktokUrl ?? '',
+    hasAnnualFinal: league.hasAnnualFinal ?? false,
   }
 
   return (

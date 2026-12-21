@@ -85,6 +85,7 @@ export function LeagueForm({
   const logoInputRef = useRef<HTMLInputElement>(null)
   const [isPublic, setIsPublic] = useState(values.isPublic ?? false)
   const [isActive, setIsActive] = useState(values.isActive ?? true)
+  const [hasAnnualFinal, setHasAnnualFinal] = useState(values.hasAnnualFinal ?? false)
   const [primaryColor, setPrimaryColor] = useState(values.primaryColor ?? '')
   const [fontKey, setFontKey] = useState(values.fontKey ?? '')
   const [heroImageUrl, setHeroImageUrl] = useState(values.heroImageUrl ?? '')
@@ -132,6 +133,7 @@ export function LeagueForm({
       setFileError(null)
       setIsPublic(initialValues.isPublic ?? false)
       setIsActive(initialValues.isActive ?? true)
+      setHasAnnualFinal(initialValues.hasAnnualFinal ?? false)
       setPrimaryColor(initialValues.primaryColor ?? '')
       setFontKey(initialValues.fontKey ?? '')
       setHeroImageUrl(initialValues.heroImageUrl ?? '')
@@ -155,6 +157,7 @@ export function LeagueForm({
     initialValues?.logoUrl,
     initialValues?.isPublic,
     initialValues?.isActive,
+    initialValues?.hasAnnualFinal,
     initialValues?.primaryColor,
     initialValues?.fontKey,
     initialValues?.heroImageUrl,
@@ -218,6 +221,7 @@ export function LeagueForm({
       logoUrl: logoRemoved ? '' : logoUrl.trim(),
       isPublic,
       isActive,
+      hasAnnualFinal,
       primaryColor: primaryColor.trim(),
       fontKey: fontKey.trim(),
       heroImageUrl: heroRemoved ? '' : heroImageUrl.trim(),
@@ -554,6 +558,17 @@ export function LeagueForm({
           sx={{ mb: 2, display: 'block' }}
         />
       </Tooltip>
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={hasAnnualFinal}
+            onChange={(e) => setHasAnnualFinal(e.target.checked)}
+            disabled={loading}
+          />
+        }
+        label="Esta liga tiene partido anual entre el campeón del Apertura y el del Clausura"
+        sx={{ mb: 2, display: 'block' }}
+      />
       {publicUrl && (
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Public URL: {publicUrl}

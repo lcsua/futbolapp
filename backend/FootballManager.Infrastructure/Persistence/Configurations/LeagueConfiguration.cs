@@ -31,6 +31,10 @@ namespace FootballManager.Infrastructure.Persistence.Configurations
                 .HasDefaultValue(false)
                 .HasColumnName("is_public");
 
+            builder.Property(e => e.HasAnnualFinal)
+                .HasDefaultValue(false)
+                .HasColumnName("has_annual_final");
+
             builder.Property(e => e.Description).HasColumnName("description");
             builder.Property(e => e.Country).HasMaxLength(100).HasColumnName("country");
             builder.Property(e => e.LogoUrl).HasColumnName("logo_url");

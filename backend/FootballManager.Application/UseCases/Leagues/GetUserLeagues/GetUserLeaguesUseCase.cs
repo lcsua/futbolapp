@@ -62,7 +62,8 @@ namespace FootballManager.Application.UseCases.Leagues.GetUserLeagues
                 l.FacebookUrl,
                 l.InstagramUrl,
                 l.YouTubeUrl,
-                l.TikTokUrl));
+                l.TikTokUrl,
+                l.HasAnnualFinal));
             return new GetUserLeaguesResponse(leagueDtos);
         }
     }

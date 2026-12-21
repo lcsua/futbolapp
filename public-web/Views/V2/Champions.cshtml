@@ -6,16 +6,23 @@
     var league = ViewBag.League as PublicWeb.Models.Public.LeagueViewModel;
     var leagueSlug = league?.Slug ?? Model.LeagueSlug;
     var filters = Model.Filters ?? new PublicWeb.Models.Public.ChampionsFilterViewModel();
-    var primaryGroup = Model.Groups.Count == 1 ? Model.Groups[0] : null;
+    var showAnnual = Model.ShowAnnual && (Model.HasAnnualFinal || league?.HasAnnualFinal == true);
+    var primaryGroup = !showAnnual && Model.Groups.Count == 1 ? Model.Groups[0] : null;
     string? toolbarTitle = primaryGroup?.Title;
     if (string.IsNullOrWhiteSpace(toolbarTitle) && !string.IsNullOrWhiteSpace(filters.SelectedChampionship) && filters.SelectedYear.HasValue)
         toolbarTitle = PublicWeb.Helpers.ChampionEditionCopy.Format(filters.SelectedChampionship, filters.SelectedYear.Value);
     if (string.IsNullOrWhiteSpace(toolbarTitle) && filters.SelectedYear.HasValue)
         toolbarTitle = filters.SelectedYear.Value.ToString();
+    if (showAnnual && filters.SelectedYear.HasValue)
+        toolbarTitle = $"Anual {filters.SelectedYear.Value}";
     string? toolbarMeta = null;
     if (primaryGroup != null)
     {
         toolbarMeta = $"{primaryGroup.DivisionCount} {(primaryGroup.DivisionCount == 1 ? "división" : "divisiones")} · {primaryGroup.ChampionCount} {(primaryGroup.ChampionCount == 1 ? "campeón" : "campeones")}";
+    }
+    else if (showAnnual)
+    {
+        toolbarMeta = Model.AnnualFinals.Count == 1 ? "1 división" : $"{Model.AnnualFinals.Count} divisiones";
     }
     else if (Model.TotalCount > 0)
     {
@@ -70,6 +77,21 @@
         </div>
     </header>
 
+    @if (Model.HasAnnualFinal || league?.HasAnnualFinal == true)
+    {
+        var salonYear = filters.SelectedYear;
+        var salonHref = salonYear.HasValue
+            ? Url.Content($"~/ligas/{leagueSlug}/campeones?year={salonYear.Value}")
+            : Url.Content($"~/ligas/{leagueSlug}/campeones");
+        var annualHref = salonYear.HasValue
+            ? Url.Content($"~/ligas/{leagueSlug}/campeones?year={salonYear.Value}&championship=anual")
+            : Url.Content($"~/ligas/{leagueSlug}/campeones?championship=anual");
+        <nav class="v2-champions-editions" aria-label="Ediciones del salón">
+            <a class="v2-champions-editions__link @(showAnnual ? null : "is-active")" href="@salonHref">Salón</a>
+            <a class="v2-champions-editions__link @(showAnnual ? "is-active" : null)" href="@annualHref">Anual</a>
+        </nav>
+    }
+
     @if (filters.Years.Count > 0 || !string.IsNullOrWhiteSpace(toolbarTitle))
     {
         <div class="v2-champions-toolbar">
@@ -100,10 +122,14 @@
                       class="v2-filter-bar v2-champions-filters"
                       data-v2-champions-filters
                       aria-label="Filtros del salón de campeones">
+                    @if (showAnnual)
+                    {
+                        <input type="hidden" name="championship" value="anual" />
+                    }
                     <div class="v2-filter-bar__group">
                         <label for="v2-champions-year">Año</label>
                         <select id="v2-champions-year" name="year" class="v2-select"
-                                onchange="this.form.championship.value=''; this.form.division.value=''; this.form.submit()">
+                                onchange="@(showAnnual ? "this.form.submit()" : "this.form.championship.value=''; this.form.division.value=''; this.form.submit()")">
                             @foreach (var y in filters.Years)
                             {
                                 if (filters.SelectedYear == y)
@@ -117,6 +143,8 @@
                             }
                         </select>
                     </div>
+                    @if (!showAnnual)
+                    {
                     <div class="v2-filter-bar__group">
                         <label for="v2-champions-championship">Campeonato</label>
                         <select id="v2-champions-championship" name="championship" class="v2-select"
@@ -152,12 +180,106 @@
                             }
                         </select>
                     </div>
+                    }
                 </form>
             }
         </div>
     }
 
-    @if (Model.Groups.Count == 0)
+    @if (showAnnual)
+    {
+        @if (Model.AnnualFinals.Count == 0)
+        {
+            <div class="v2-champions-empty">
+                <p>Todavía no están los campeones de Apertura y Clausura de este año.</p>
+            </div>
+        }
+        else
+        {
+            <div class="v2-annual-grid">
+                @foreach (var final in Model.AnnualFinals)
+                {
+                    <article class="v2-annual-card">
+                        <p class="v2-annual-card__division">@final.DivisionName</p>
+                        @if (final.SameChampion)
+                        {
+                            <p class="v2-annual-card__note">Campeón de Apertura y Clausura</p>
+                            <div class="v2-annual-card__winner">
+                                @{
+                                    ViewData["BadgeSize"] = "featured";
+                                    ViewData["BadgePlain"] = true;
+                                    ViewData["BadgeDecorative"] = true;
+                                    ViewData["PreferFullLogo"] = true;
+                                }
+                                @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", final.Apertura)
+                                <h3>@final.Apertura.Name</h3>
+                                <p class="v2-champion-card__crown">
+                                    <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
+                                    Campeón anual
+                                </p>
+                            </div>
+                        }
+                        else
+                        {
+                            var home = final.Home ?? final.Apertura;
+                            var away = final.Away ?? final.Clausura;
+                            <div class="v2-annual-card__match">
+                                <div class="v2-annual-card__side">
+                                    @{
+                                        ViewData["BadgeSize"] = "md";
+                                        ViewData["BadgePlain"] = true;
+                                        ViewData["BadgeDecorative"] = true;
+                                        ViewData["PreferFullLogo"] = true;
+                                    }
+                                    @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", home)
+                                    <span>@home.Name</span>
+                                    <small>@(home.Id == final.Apertura.Id ? "Apertura" : "Clausura")</small>
+                                </div>
+                                <div class="v2-annual-card__score">
+                                    @if (final.HomeGoals.HasValue && final.AwayGoals.HasValue)
+                                    {
+                                        <strong>@final.HomeGoals - @final.AwayGoals</strong>
+                                    }
+                                    else
+                                    {
+                                        <strong>vs</strong>
+                                    }
+                                </div>
+                                <div class="v2-annual-card__side">
+                                    @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", away)
+                                    <span>@away.Name</span>
+                                    <small>@(away.Id == final.Clausura.Id ? "Clausura" : "Apertura")</small>
+                                </div>
+                            </div>
+                            <p class="v2-annual-card__meta">
+                                @if (final.MatchDate.HasValue)
+                                {
+                                    <span>@final.MatchDate.Value.ToString("dd/MM/yyyy")</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(final.StartTime))
+                                {
+                                    <span>@final.StartTime</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(final.FieldName))
+                                {
+                                    <span>@final.FieldName</span>
+                                }
+                                @if (!final.MatchDate.HasValue && string.IsNullOrWhiteSpace(final.StartTime) && string.IsNullOrWhiteSpace(final.FieldName))
+                                {
+                                    <span>Horario y cancha a confirmar</span>
+                                }
+                            </p>
+                            @if (final.Winner != null)
+                            {
+                                <p class="v2-annual-card__champion">Campeón anual: @final.Winner.Name</p>
+                            }
+                        }
+                    </article>
+                }
+            </div>
+        }
+    }
+    else if (Model.Groups.Count == 0)
     {
         var hasHistory = filters.Years.Count > 0;
         var clearFiltersHref = Url.Content($"~/ligas/{leagueSlug}/campeones");

@@ -23,7 +23,8 @@
       "users": "Usuarios",
       "roles": "Roles",
       "ads": "Publicidad",
-      "champions": "Campeones"
+      "champions": "Campeones",
+      "annualFinals": "Final anual"
     },
     "common": {
       "save": "Guardar",
@@ -541,6 +542,29 @@
         "deleteFailed": "No se pudo quitar la fotografía",
         "saveFailed": "No se pudo actualizar la galería"
       }
+    },
+    "annualFinals": {
+      "title": "Final anual de {{league}}",
+      "intro": "Cuando ya están el campeón del Apertura y el del Clausura, cargá fecha, horario, cancha y resultado. Ese partido no suma en la tabla.",
+      "year": "Año",
+      "apertura": "Apertura",
+      "clausura": "Clausura",
+      "home": "Local",
+      "date": "Fecha",
+      "time": "Horario",
+      "field": "Cancha",
+      "noField": "Sin cancha",
+      "homeGoals": "Goles local",
+      "awayGoals": "Goles visitante",
+      "sameChampion": "{{team}} ganó los dos torneos y es el campeón anual.",
+      "winner": "Campeón anual: {{team}}",
+      "publish": "Publicar campeón anual",
+      "saved": "Final anual guardada.",
+      "saveFailed": "No se pudo guardar la final anual",
+      "loadError": "No se pudo cargar la final anual",
+      "empty": "Todavía no están los campeones de Apertura y Clausura de este año.",
+      "disabled": "Activá el partido anual en la ficha de la liga para cargar estas finales.",
+      "noLeague": "No hay liga seleccionada."
     }
   }
 }

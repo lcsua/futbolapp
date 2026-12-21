@@ -40,6 +40,7 @@ namespace FootballManager.Infrastructure.Persistence
         public DbSet<LeagueDocument> LeagueDocuments { get; set; }
         public DbSet<Advertisement> Advertisements { get; set; }
         public DbSet<LeagueChampion> LeagueChampions { get; set; }
+        public DbSet<LeagueAnnualFinal> LeagueAnnualFinals { get; set; }
         public DbSet<PredictionSnapshot> PredictionSnapshots { get; set; }
         public DbSet<MatchPredictionForecast> MatchPredictionForecasts { get; set; }
         public DbSet<LeagueChampionPhoto> LeagueChampionPhotos { get; set; }

@@ -9574,6 +9574,102 @@ a.v2-home-match__team:focus-visible .v2-home-match__name {
   opacity: 0.55;
 }
 
+.v2-champions-editions {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0 0 0.75rem;
+}
+
+.v2-champions-editions__link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--v2-text);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.v2-champions-editions__link.is-active {
+  border-color: #E9C46A;
+  background: color-mix(in srgb, #E9C46A 18%, transparent);
+  color: #8A5E12;
+}
+
+.v2-annual-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+}
+
+.v2-annual-card {
+  padding: 0.9rem 0.95rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--v2-surface, #fff);
+}
+
+.v2-annual-card__division {
+  margin: 0 0 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--v2-text-secondary);
+}
+
+.v2-annual-card__match {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.v2-annual-card__side,
+.v2-annual-card__winner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  min-width: 0;
+}
+
+.v2-annual-card__side span,
+.v2-annual-card__winner h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.v2-annual-card__side small,
+.v2-annual-card__note,
+.v2-annual-card__meta {
+  color: var(--v2-text-secondary);
+  font-size: 0.78rem;
+}
+
+.v2-annual-card__score strong {
+  font-size: 1.15rem;
+}
+
+.v2-annual-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 0.7rem;
+  margin: 0.7rem 0 0;
+}
+
+.v2-annual-card__champion {
+  margin: 0.45rem 0 0;
+  text-align: center;
+  font-weight: 800;
+  color: #8A5E12;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .v2-champions-hero__sparkles,
   .v2-champion-detail__sparkles { display: none; }
