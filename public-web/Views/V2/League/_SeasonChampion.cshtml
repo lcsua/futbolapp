@@ -1,0 +1,42 @@
+@model PublicWeb.Models.Public.ChampionCardViewModel
+@{
+    var title = ViewData["SeasonChampionTitle"] as string;
+    var teamUrl = !string.IsNullOrWhiteSpace(Model.Team.Slug) && ViewData["LeagueSlug"] is string leagueSlug
+        ? Url.Content($"~/ligas/{leagueSlug}/{Model.Team.Slug}")
+        : null;
+    var detailUrl = string.IsNullOrWhiteSpace(Model.DetailPath) ? null : Url.Content($"~{Model.DetailPath}");
+}
+<div class="v2-home-season-champion">
+    @if (!string.IsNullOrWhiteSpace(title))
+    {
+        <p class="v2-home-season-champion__label">Campeón @title</p>
+    }
+    <div class="v2-annual-card__winner">
+        @{
+            ViewData["BadgeSize"] = "featured";
+            ViewData["BadgePlain"] = true;
+            ViewData["BadgeDecorative"] = true;
+            ViewData["PreferFullLogo"] = true;
+        }
+        @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", Model.Team)
+        @if (teamUrl != null)
+        {
+            <h3><a href="@teamUrl">@Model.Team.Name</a></h3>
+        }
+        else
+        {
+            <h3>@Model.Team.Name</h3>
+        }
+        <p class="v2-champion-card__crown">
+            <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
+            Campeón
+        </p>
+    </div>
+    @if (detailUrl != null)
+    {
+        <a class="v2-home-card__more" href="@detailUrl">
+            Ver campeón
+            <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
+        </a>
+    }
+</div>

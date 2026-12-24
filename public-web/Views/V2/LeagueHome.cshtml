@@ -35,7 +35,9 @@
         ViewBag);
 
     var panels = Model.DivisionPanels ?? new List<PublicWeb.Models.Public.LeagueHomeDivisionPanelViewModel>();
+    var annualFinals = Model.AnnualFinals ?? new List<PublicWeb.Models.Public.AnnualFinalViewModel>();
     var selectedSlug = Model.SelectedDivisionSlug;
+    var annualHref = Url.Content($"~/ligas/{leagueSlug}/campeones?vista=anual");
 }
 
 @await Html.PartialAsync("~/Views/V2/League/_LeagueBackNav.cshtml")
@@ -71,6 +73,31 @@
 }
 
 @await Component.InvokeAsync("LeagueAds", new { slot = "LeagueMiddle" })
+
+@if (annualFinals.Count > 0)
+{
+    <section class="v2-home-annual" aria-labelledby="home-annual-title">
+        <header class="v2-home-card__head">
+            <h2 id="home-annual-title" class="v2-home-card__title">
+                <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
+                Final anual
+            </h2>
+            <a class="v2-home-card__link" href="@annualHref">
+                Ver anual
+                <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
+            </a>
+        </header>
+        <div class="v2-annual-grid">
+            @foreach (var final in annualFinals)
+            {
+                @await Html.PartialAsync("~/Views/V2/League/_AnnualFinalCard.cshtml", final)
+            }
+        </div>
+    </section>
+    ViewData["BadgeSize"] = "sm";
+    ViewData["BadgePlain"] = false;
+    ViewData["PreferFullLogo"] = false;
+}
 
 @if (panels.Count > 0)
 {
@@ -163,45 +190,84 @@
                  data-home-pane="@panel.DivisionSlug">
                 <section class="v2-home-card"
                          aria-labelledby="home-next-@panel.DivisionSlug">
-                    <header class="v2-home-card__head">
-                        <h2 id="home-next-@panel.DivisionSlug" class="v2-home-card__title">
-                            <span class="v2-ui-icon v2-ui-icon--calendar" aria-hidden="true"></span>
-                            @(string.Equals(panel.FechaStatus, "Finalizada", StringComparison.OrdinalIgnoreCase)
-                                ? "Última fecha"
-                                : "Próxima fecha")
-                        </h2>
-                        <a class="v2-home-card__link" href="@fixtureHref">
-                            Ver fixture
-                            <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
-                        </a>
-                    </header>
-                    <p class="v2-home-card__sub">
-                        @if (panel.Round.HasValue)
-                        {
-                            <span>Fecha @panel.Round.Value</span>
-                        }
-                        @if (panel.DisplayDate.HasValue)
-                        {
-                            <span aria-hidden="true">·</span>
-                            <span>@PublicWeb.Helpers.TeamDisplayHelper.FormatWeekdayDayDeMonth(panel.DisplayDate.Value)</span>
-                        }
-                    </p>
-                    @if (panel.Matches.Count > 0)
+                    @if (panel.SeasonChampion != null || panel.AnnualFinal != null)
                     {
-                        <div class="v2-home-card__body">
-                            @foreach (var match in panel.Matches)
-                            {
-                                @await Html.PartialAsync("~/Views/V2/League/_HomeMatchRow.cshtml", match)
-                            }
-                        </div>
-                        <a class="v2-home-card__more" href="@fixtureHref">
-                            Ver todos los partidos
-                            <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
-                        </a>
+                        <header class="v2-home-card__head">
+                            <h2 id="home-next-@panel.DivisionSlug" class="v2-home-card__title">
+                                <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
+                                @(panel.SeasonChampion != null
+                                    ? $"Campeón {panel.SeasonChampionTitle}"
+                                    : panel.AnnualFinal?.SameChampion == true ? "Campeón anual" : "Final anual")
+                            </h2>
+                            <a class="v2-home-card__link" href="@(panel.AnnualFinal != null ? annualHref : Url.Content($"~/ligas/{leagueSlug}/campeones"))">
+                                @(panel.AnnualFinal != null ? "Ver anual" : "Ver campeones")
+                                <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
+                            </a>
+                        </header>
+                        @if (panel.SeasonChampion != null)
+                        {
+                            ViewData["SeasonChampionTitle"] = null;
+                            @await Html.PartialAsync("~/Views/V2/League/_SeasonChampion.cshtml", panel.SeasonChampion)
+                        }
+                        @if (panel.AnnualFinal != null)
+                        {
+                            <div class="v2-home-annual-follow">
+                                <p class="v2-home-season-champion__label">@(panel.AnnualFinal.SameChampion ? "Campeón anual" : "Final anual")</p>
+                                @{
+                                    ViewData["AnnualCardHideDivision"] = true;
+                                }
+                                @await Html.PartialAsync("~/Views/V2/League/_AnnualFinalCard.cshtml", panel.AnnualFinal)
+                                @{
+                                    ViewData["AnnualCardHideDivision"] = false;
+                                }
+                            </div>
+                        }
+                        ViewData["BadgeSize"] = "sm";
+                        ViewData["BadgePlain"] = false;
+                        ViewData["PreferFullLogo"] = false;
                     }
                     else
                     {
-                        <div class="v2-empty">Todavía no hay partidos cargados para esta división.</div>
+                        <header class="v2-home-card__head">
+                            <h2 id="home-next-@panel.DivisionSlug" class="v2-home-card__title">
+                                <span class="v2-ui-icon v2-ui-icon--calendar" aria-hidden="true"></span>
+                                @(string.Equals(panel.FechaStatus, "Finalizada", StringComparison.OrdinalIgnoreCase)
+                                    ? "Última fecha"
+                                    : "Próxima fecha")
+                            </h2>
+                            <a class="v2-home-card__link" href="@fixtureHref">
+                                Ver fixture
+                                <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
+                            </a>
+                        </header>
+                        <p class="v2-home-card__sub">
+                            @if (panel.Round.HasValue)
+                            {
+                                <span>Fecha @panel.Round.Value</span>
+                            }
+                            @if (panel.DisplayDate.HasValue)
+                            {
+                                <span aria-hidden="true">·</span>
+                                <span>@PublicWeb.Helpers.TeamDisplayHelper.FormatWeekdayDayDeMonth(panel.DisplayDate.Value)</span>
+                            }
+                        </p>
+                        @if (panel.Matches.Count > 0)
+                        {
+                            <div class="v2-home-card__body">
+                                @foreach (var match in panel.Matches)
+                                {
+                                    @await Html.PartialAsync("~/Views/V2/League/_HomeMatchRow.cshtml", match)
+                                }
+                            </div>
+                            <a class="v2-home-card__more" href="@fixtureHref">
+                                Ver todos los partidos
+                                <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="v2-empty">Todavía no hay partidos cargados para esta división.</div>
+                        }
                     }
                 </section>
 

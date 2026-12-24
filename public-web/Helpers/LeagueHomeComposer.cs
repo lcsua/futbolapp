@@ -18,12 +18,17 @@ public static class LeagueHomeComposer
         IReadOnlyList<DivisionViewModel> divisions,
         SeasonGroupedViewModel<StandingsRowViewModel>? standings,
         SeasonGroupedViewModel<MatchdayGroupViewModel>? calendar,
-        string? selectedDivisionSlug)
+        string? selectedDivisionSlug,
+        IReadOnlyList<AnnualFinalViewModel>? annualFinals = null,
+        SeasonViewModel? season = null,
+        ChampionsPageViewModel? champions = null)
     {
         var orderedDivisions = ResolveDivisionOrder(divisions, standings, calendar);
         var leagueRound = FixtureCalendarHelper.ResolveLeagueNextFecha(calendar);
+        var finals = annualFinals ?? Array.Empty<AnnualFinalViewModel>();
+        var seasonChampions = SeasonChampions(season, champions);
         var panels = orderedDivisions
-            .Select(div => ComposePanel(div, standings, calendar, leagueRound))
+            .Select(div => ComposePanel(div, standings, calendar, leagueRound, finals, seasonChampions))
             .ToList();
 
         var selected = panels.FirstOrDefault(p =>
@@ -42,6 +47,7 @@ public static class LeagueHomeComposer
             NextFecha = nextFecha,
             Stats = BuildHeroStats(orderedDivisions.Count, CountUniqueTeams(standings) ?? CountUniqueTeams(calendar), calendar),
             DivisionPanels = panels,
+            AnnualFinals = finals.ToList(),
             SelectedDivisionSlug = selected?.DivisionSlug ?? string.Empty
         };
     }
@@ -129,7 +135,9 @@ public static class LeagueHomeComposer
         DivisionViewModel div,
         SeasonGroupedViewModel<StandingsRowViewModel>? standings,
         SeasonGroupedViewModel<MatchdayGroupViewModel>? calendar,
-        int? leagueRound)
+        int? leagueRound,
+        IReadOnlyList<AnnualFinalViewModel> annualFinals,
+        IReadOnlyList<ChampionCardViewModel> seasonChampions)
     {
         var calDiv = FindDivision(calendar, div.Slug);
         var standDiv = FindDivision(standings, div.Slug);
@@ -153,8 +161,84 @@ public static class LeagueHomeComposer
             Matches = matches.Take(MatchPreviewCount).ToList(),
             MatchCount = matches.Count,
             StandingsPreview = rows.Take(StandingsPreviewCount).ToList(),
-            Teams = ResolveHomeTeams(rows, calDiv)
+            Teams = ResolveHomeTeams(rows, calDiv),
+            AnnualFinal = FindAnnualFinal(annualFinals, div),
+            SeasonChampion = FindSeasonChampion(seasonChampions, div),
+            SeasonChampionTitle = FindSeasonChampion(seasonChampions, div) is { } champion
+                ? ChampionEditionCopy.Format(champion.ChampionshipName, champion.Year)
+                : null
         };
+    }
+
+    private static List<ChampionCardViewModel> SeasonChampions(
+        SeasonViewModel? season,
+        ChampionsPageViewModel? champions)
+    {
+        if (season == null || champions?.Groups == null)
+            return new List<ChampionCardViewModel>();
+
+        return champions.Groups
+            .SelectMany(group => group.Champions ?? new List<ChampionCardViewModel>())
+            .Where(card => LeagueSectionNavigator.MatchesSeason(card, season) && !IsAnnualTitle(card.ChampionshipName))
+            .ToList();
+    }
+
+    private static ChampionCardViewModel? FindSeasonChampion(
+        IReadOnlyList<ChampionCardViewModel> seasonChampions,
+        DivisionViewModel division)
+    {
+        if (seasonChampions.Count == 0)
+            return null;
+
+        var nameKey = DivisionKey(division.Name);
+        var slugKey = DivisionKey(division.Slug);
+        return seasonChampions.FirstOrDefault(card =>
+            DivisionKey(card.DivisionName) == nameKey
+            || DivisionKey(card.DivisionSlug) == slugKey
+            || DivisionKey(card.DivisionName) == slugKey
+            || DivisionKey(card.DivisionSlug) == nameKey);
+    }
+
+    private static bool IsAnnualTitle(string? championshipName)
+    {
+        if (string.IsNullOrWhiteSpace(championshipName))
+            return false;
+        var collapsed = string.Join(' ', championshipName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return string.Equals(collapsed, "anual", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static AnnualFinalViewModel? FindAnnualFinal(
+        IReadOnlyList<AnnualFinalViewModel> annualFinals,
+        DivisionViewModel division)
+    {
+        if (annualFinals.Count == 0)
+            return null;
+
+        var nameKey = DivisionKey(division.Name);
+        var slugKey = DivisionKey(division.Slug);
+        return annualFinals.FirstOrDefault(final =>
+            DivisionKey(final.DivisionName) == nameKey
+            || DivisionKey(final.DivisionSlug) == slugKey
+            || DivisionKey(final.DivisionName) == slugKey
+            || DivisionKey(final.DivisionSlug) == nameKey);
+    }
+
+    private static string DivisionKey(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var decomposed = value.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        var builder = new System.Text.StringBuilder(decomposed.Length);
+        foreach (var ch in decomposed)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.NonSpacingMark)
+                continue;
+            if (char.IsLetterOrDigit(ch))
+                builder.Append(ch);
+        }
+
+        return builder.ToString();
     }
 
     private static List<LeagueHomeDivisionLeaderViewModel> ComposeLeaders(

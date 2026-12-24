@@ -1,0 +1,87 @@
+@model PublicWeb.Models.Public.AnnualFinalViewModel
+@{
+    var hideDivision = ViewData["AnnualCardHideDivision"] as bool? == true;
+}
+<article class="v2-annual-card">
+    @if (!hideDivision)
+    {
+        <p class="v2-annual-card__division">@Model.DivisionName</p>
+    }
+    @if (Model.SameChampion)
+    {
+        <p class="v2-annual-card__note">Campeón de Apertura y Clausura</p>
+        <div class="v2-annual-card__winner">
+            @{
+                ViewData["BadgeSize"] = "featured";
+                ViewData["BadgePlain"] = true;
+                ViewData["BadgeDecorative"] = true;
+                ViewData["PreferFullLogo"] = true;
+            }
+            @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", Model.Apertura)
+            <h3>@Model.Apertura.Name</h3>
+            <p class="v2-champion-card__crown">
+                <span class="v2-ui-icon v2-ui-icon--trophy" aria-hidden="true"></span>
+                Campeón anual
+            </p>
+        </div>
+    }
+    else
+    {
+        var home = Model.Home ?? Model.Apertura;
+        var away = Model.Away ?? Model.Clausura;
+        <div class="v2-annual-card__match">
+            <div class="v2-annual-card__side">
+                @{
+                    ViewData["BadgeSize"] = "md";
+                    ViewData["BadgePlain"] = true;
+                    ViewData["BadgeDecorative"] = true;
+                    ViewData["PreferFullLogo"] = true;
+                }
+                @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", home)
+                <span>@home.Name</span>
+                <small>@(home.Id == Model.Apertura.Id ? "Apertura" : "Clausura")</small>
+            </div>
+            <div class="v2-annual-card__score">
+                @if (Model.HomeGoals.HasValue && Model.AwayGoals.HasValue)
+                {
+                    <strong>@Model.HomeGoals - @Model.AwayGoals</strong>
+                    @if (Model.HomePenalties.HasValue && Model.AwayPenalties.HasValue)
+                    {
+                        <small>Penales @Model.HomePenalties - @Model.AwayPenalties</small>
+                    }
+                }
+                else
+                {
+                    <strong>vs</strong>
+                }
+            </div>
+            <div class="v2-annual-card__side">
+                @await Html.PartialAsync("~/Views/V2/Team/_TeamBadge.cshtml", away)
+                <span>@away.Name</span>
+                <small>@(away.Id == Model.Clausura.Id ? "Clausura" : "Apertura")</small>
+            </div>
+        </div>
+        <p class="v2-annual-card__meta">
+            @if (Model.MatchDate.HasValue)
+            {
+                <span>@Model.MatchDate.Value.ToString("dd/MM/yyyy")</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.StartTime))
+            {
+                <span>@Model.StartTime</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.FieldName))
+            {
+                <span>@Model.FieldName</span>
+            }
+            @if (!Model.MatchDate.HasValue && string.IsNullOrWhiteSpace(Model.StartTime) && string.IsNullOrWhiteSpace(Model.FieldName))
+            {
+                <span>Horario y cancha a confirmar</span>
+            }
+        </p>
+        @if (Model.Winner != null)
+        {
+            <p class="v2-annual-card__champion">Campeón anual: @Model.Winner.Name</p>
+        }
+    }
+</article>

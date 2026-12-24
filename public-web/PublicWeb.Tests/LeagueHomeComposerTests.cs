@@ -74,6 +74,127 @@ public class LeagueHomeComposerTests
     }
 
     [Fact]
+    public void Compose_AttachesAnnualFinalToMatchingDivision_AndLeavesOpenDivisionOnFixture()
+    {
+        var apertura = new TeamViewModel { Id = Guid.NewGuid(), Name = "Jueves", Slug = "jueves" };
+        var clausura = new TeamViewModel { Id = Guid.NewGuid(), Name = "Puesto Viejo", Slug = "puesto-viejo" };
+        var annual = new AnnualFinalViewModel
+        {
+            DivisionName = "B",
+            DivisionSlug = "b",
+            Apertura = apertura,
+            Clausura = clausura,
+            Home = apertura,
+            Away = clausura,
+            MatchDate = new DateOnly(2026, 12, 26),
+            StartTime = "14:45",
+            FieldName = "C"
+        };
+        var champion = new AnnualFinalViewModel
+        {
+            DivisionName = "Súper 45 A",
+            DivisionSlug = "super-45-a",
+            SameChampion = true,
+            Apertura = new TeamViewModel { Id = Guid.NewGuid(), Name = "Amistad", Slug = "amistad" },
+            Clausura = new TeamViewModel { Id = Guid.NewGuid(), Name = "Amistad", Slug = "amistad" }
+        };
+
+        var home = LeagueHomeComposer.Compose(
+            new LeagueViewModel { Name = "Liga Test", Slug = "liga-test", HasAnnualFinal = true },
+            "Clausura 2026",
+            "clausura-2026",
+            new[]
+            {
+                new DivisionViewModel { Name = "B", Slug = "b" },
+                new DivisionViewModel { Name = "Súper 45 A", Slug = "super-45-a" },
+                new DivisionViewModel { Name = "Senior", Slug = "senior" }
+            },
+            Standings(),
+            Calendar(),
+            "senior",
+            new[] { annual, champion });
+
+        Assert.Equal(2, home.AnnualFinals.Count);
+        Assert.Same(annual, home.DivisionPanels.Single(p => p.DivisionSlug == "b").AnnualFinal);
+        Assert.Same(champion, home.DivisionPanels.Single(p => p.DivisionSlug == "super-45-a").AnnualFinal);
+        Assert.Null(home.DivisionPanels.Single(p => p.DivisionSlug == "senior").AnnualFinal);
+        Assert.Equal(3, home.DivisionPanels.Single(p => p.DivisionSlug == "senior").Matches.Count);
+    }
+
+    [Fact]
+    public void Compose_AttachesCurrentSeasonChampion_AndIgnoresAnnualTitle()
+    {
+        var season = new SeasonViewModel
+        {
+            Id = Guid.Parse("92a475b6-9c1c-40e7-9ad4-8535ad168116"),
+            Name = "Clausura 2026",
+            Slug = "clausura-2026",
+            StartDate = new DateOnly(2026, 8, 1),
+            IsActive = true
+        };
+        var champions = new ChampionsPageViewModel
+        {
+            Groups =
+            {
+                new ChampionGroupViewModel
+                {
+                    Year = 2026,
+                    ChampionshipName = "Clausura 2026",
+                    Champions =
+                    {
+                        new ChampionCardViewModel
+                        {
+                            Year = 2026,
+                            ChampionshipName = "Clausura 2026",
+                            DivisionName = "B",
+                            DivisionSlug = "b",
+                            SeasonId = season.Id,
+                            Team = new TeamViewModel { Name = "Puesto Viejo", Slug = "puesto-viejo" }
+                        }
+                    }
+                },
+                new ChampionGroupViewModel
+                {
+                    Year = 2026,
+                    ChampionshipName = "Anual",
+                    Champions =
+                    {
+                        new ChampionCardViewModel
+                        {
+                            Year = 2026,
+                            ChampionshipName = "Anual",
+                            DivisionName = "B",
+                            DivisionSlug = "b",
+                            Team = new TeamViewModel { Name = "Otro", Slug = "otro" }
+                        }
+                    }
+                }
+            }
+        };
+
+        var home = LeagueHomeComposer.Compose(
+            new LeagueViewModel { Name = "Liga Test", Slug = "liga-test" },
+            "Clausura 2026",
+            "clausura-2026",
+            new[]
+            {
+                new DivisionViewModel { Name = "B", Slug = "b" },
+                new DivisionViewModel { Name = "Senior", Slug = "senior" }
+            },
+            Standings(),
+            Calendar(),
+            "b",
+            annualFinals: null,
+            season,
+            champions);
+
+        var divisionB = home.DivisionPanels.Single(p => p.DivisionSlug == "b");
+        Assert.Equal("Puesto Viejo", divisionB.SeasonChampion?.Team.Name);
+        Assert.Equal("Clausura 2026", divisionB.SeasonChampionTitle);
+        Assert.Null(home.DivisionPanels.Single(p => p.DivisionSlug == "senior").SeasonChampion);
+    }
+
+    [Fact]
     public void Compose_EmptyCalendarAndStandings_StillRendersDivisionChips()
     {
         var home = LeagueHomeComposer.Compose(

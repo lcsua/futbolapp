@@ -5326,6 +5326,51 @@ a.v2-match-card__side:focus-visible .v2-match-card__name {
   transform: translateY(1px);
 }
 
+.v2-home-annual {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin: 0 0 var(--space-4);
+  padding: 0.8rem 0.85rem 0.9rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--v2-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.v2-home-card .v2-annual-card {
+  padding: 0.2rem 0 0;
+  border: 0;
+  background: transparent;
+}
+
+.v2-home-season-champion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.v2-home-season-champion__label {
+  margin: 0;
+  color: var(--v2-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.v2-home-season-champion h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.v2-home-annual-follow {
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+}
+
 .v2-home-divisions {
   margin: 0 0 var(--space-3);
   padding: 0.55rem 0.55rem 0.6rem;
