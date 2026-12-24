@@ -37,7 +37,11 @@
     var panels = Model.DivisionPanels ?? new List<PublicWeb.Models.Public.LeagueHomeDivisionPanelViewModel>();
     var annualFinals = Model.AnnualFinals ?? new List<PublicWeb.Models.Public.AnnualFinalViewModel>();
     var selectedSlug = Model.SelectedDivisionSlug;
-    var annualHref = Url.Content($"~/ligas/{leagueSlug}/campeones?vista=anual");
+    var selectedSeason = seasons?.FirstOrDefault(s => string.Equals(s.Slug, Model.SeasonSlug, StringComparison.OrdinalIgnoreCase));
+    var annualYear = selectedSeason == null ? null : PublicWeb.Helpers.LeagueSectionNavigator.ResolveSeasonYear(selectedSeason);
+    var annualHref = annualYear.HasValue
+        ? Url.Content($"~/ligas/{leagueSlug}/campeones?year={annualYear.Value}&vista=anual")
+        : Url.Content($"~/ligas/{leagueSlug}/campeones?vista=anual");
 }
 
 @await Html.PartialAsync("~/Views/V2/League/_LeagueBackNav.cshtml")
