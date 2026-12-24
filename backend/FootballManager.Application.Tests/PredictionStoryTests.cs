@@ -290,7 +290,7 @@ public class PredictionStoryTests
         var pending = new[]
         {
             new PredictionFixture(Guid.NewGuid(), 5, new DateTime(2026, 11, 1), new PredictionSide(alpha, "Alpha", true), new PredictionSide(Guid.NewGuid(), "Otro", true), null, null, false),
-            new PredictionFixture(Guid.NewGuid(), 14, new DateTime(2026, 11, 28), new PredictionSide(gamma, "Gamma", true), new PredictionSide(delta, "Delta", true), null, null, false)
+            new PredictionFixture(Guid.NewGuid(), 14, new DateTime(2027, 3, 15), new PredictionSide(gamma, "Gamma", true), new PredictionSide(delta, "Delta", true), null, null, false)
         };
 
         var leader = TitlePathCalculator.Build(teams, pending).Single(path => path.TeamId == alpha);
@@ -473,7 +473,7 @@ public class PredictionStoryTests
         new(id, name, 1, points, 4, points, 2, points, 1, 1, 0, title, "", "estimate", false, eliminated, "", Array.Empty<double>());
 
     private static PredictionFixture Match(int round, Guid home, string homeName, Guid away, string awayName) =>
-        new(Guid.NewGuid(), round, new DateTime(2026, 11, 28), new PredictionSide(home, homeName, true), new PredictionSide(away, awayName, true), null, null, false);
+        new(Guid.NewGuid(), round, new DateTime(2027, 3, 15), new PredictionSide(home, homeName, true), new PredictionSide(away, awayName, true), null, null, false);
 
     private static PredictionFixture Played(int round, DateTime? kickoff, Guid home, Guid away, int homeGoals, int awayGoals) =>
         new(Guid.NewGuid(), round, kickoff, new PredictionSide(home, "Alpha", true), new PredictionSide(away, away == Guid.Empty ? "Ajeno" : "Beta", true), homeGoals, awayGoals, true);
