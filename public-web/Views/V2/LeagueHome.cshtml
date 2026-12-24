@@ -212,7 +212,10 @@
                         @if (panel.AnnualFinal != null)
                         {
                             <div class="v2-home-annual-follow">
-                                <p class="v2-home-season-champion__label">@(panel.AnnualFinal.SameChampion ? "Campeón anual" : "Final anual")</p>
+                                @if (panel.SeasonChampion != null)
+                                {
+                                    <p class="v2-home-season-champion__label">@(panel.AnnualFinal.SameChampion ? "Campeón anual" : "Final anual")</p>
+                                }
                                 @{
                                     ViewData["AnnualCardHideDivision"] = true;
                                 }

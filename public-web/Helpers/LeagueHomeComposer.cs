@@ -205,7 +205,10 @@ public static class LeagueHomeComposer
         if (string.IsNullOrWhiteSpace(championshipName))
             return false;
         var collapsed = string.Join(' ', championshipName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        return string.Equals(collapsed, "anual", StringComparison.OrdinalIgnoreCase);
+        var withoutYear = System.Text.RegularExpressions.Regex.Replace(collapsed, @"\b\d{4}\b", " ");
+        withoutYear = string.Join(' ', withoutYear.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return string.Equals(withoutYear, "anual", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(withoutYear, "final anual", StringComparison.OrdinalIgnoreCase);
     }
 
     private static AnnualFinalViewModel? FindAnnualFinal(
