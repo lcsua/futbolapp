@@ -226,6 +226,7 @@ public class LeagueHomeViewModel
     public LeagueHomeNextFechaViewModel? NextFecha { get; set; }
     public LeagueHeroStatsViewModel Stats { get; set; } = new();
     public List<LeagueHomeDivisionPanelViewModel> DivisionPanels { get; set; } = new();
+    public List<AnnualFinalViewModel> AnnualFinals { get; set; } = new();
     public string SelectedDivisionSlug { get; set; } = string.Empty;
 }
 
@@ -249,6 +250,9 @@ public class LeagueHomeDivisionPanelViewModel
     public int MatchCount { get; set; }
     public List<StandingsRowViewModel> StandingsPreview { get; set; } = new();
     public List<TeamViewModel> Teams { get; set; } = new();
+    public AnnualFinalViewModel? AnnualFinal { get; set; }
+    public ChampionCardViewModel? SeasonChampion { get; set; }
+    public string? SeasonChampionTitle { get; set; }
 }
 
 public class LeagueHomeNextFechaViewModel

@@ -48,11 +48,18 @@ public class V2LeagueController : Controller
         var calendarTask = LoadFixtureCalendarAsync(slug, seasonSlug, null);
         var standingsTask = _leagueService.GetStandingsAsync(slug, seasonSlug, null);
         var navTask = BuildLeagueNavAsync(slug, meta, seasonSlug, division);
-        await Task.WhenAll(calendarTask, standingsTask, navTask);
+        var championYear = selectedSeason == null ? null : LeagueSectionNavigator.ResolveSeasonYear(selectedSeason);
+        var annualTask = league.HasAnnualFinal
+            ? _leagueService.GetChampionsAsync(slug, championYear, vista: "anual")
+            : Task.FromResult<ChampionsPageViewModel?>(null);
+        var championsTask = _leagueService.GetChampionsAsync(slug, championYear);
+        await Task.WhenAll(calendarTask, standingsTask, navTask, annualTask, championsTask);
 
         var calendar = await calendarTask;
         var standings = await standingsTask;
         var nav = await navTask;
+        var annual = await annualTask;
+        var champions = await championsTask;
         ViewBag.LeagueNav = nav;
 
         // Landing follows championship phase, but Resumen stays reachable via ?section=resumen.
@@ -90,7 +97,10 @@ public class V2LeagueController : Controller
             selectedSeason?.Divisions ?? new List<DivisionViewModel>(),
             standings,
             calendar,
-            division);
+            division,
+            annual?.AnnualFinals,
+            selectedSeason,
+            champions);
 
         ViewBag.League = league;
         ViewBag.Seasons = meta;
