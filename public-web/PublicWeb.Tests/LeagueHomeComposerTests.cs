@@ -195,6 +195,59 @@ public class LeagueHomeComposerTests
     }
 
     [Fact]
+    public void Compose_IgnoresChampionAndAnnualCardsWithoutDivision()
+    {
+        var season = new SeasonViewModel
+        {
+            Id = Guid.NewGuid(),
+            Name = "Clausura 2026",
+            Slug = "clausura-2026",
+            StartDate = new DateOnly(2026, 8, 1)
+        };
+        var champions = new ChampionsPageViewModel
+        {
+            Groups =
+            {
+                new ChampionGroupViewModel
+                {
+                    Champions =
+                    {
+                        new ChampionCardViewModel
+                        {
+                            Year = 2026,
+                            ChampionshipName = "Clausura 2026",
+                            SeasonId = season.Id,
+                            Team = new TeamViewModel { Name = "Sin division", Slug = "sin-division" }
+                        }
+                    }
+                }
+            }
+        };
+        var annual = new AnnualFinalViewModel
+        {
+            SameChampion = true,
+            Apertura = new TeamViewModel { Name = "Sin division", Slug = "sin-division" },
+            Clausura = new TeamViewModel { Name = "Sin division", Slug = "sin-division" }
+        };
+
+        var home = LeagueHomeComposer.Compose(
+            new LeagueViewModel { Name = "Liga Test", Slug = "liga-test" },
+            "Clausura 2026",
+            "clausura-2026",
+            new[] { new DivisionViewModel { Name = "B", Slug = "b" } },
+            Standings(),
+            Calendar(),
+            "b",
+            new[] { annual },
+            season,
+            champions);
+
+        var panel = Assert.Single(home.DivisionPanels);
+        Assert.Null(panel.SeasonChampion);
+        Assert.Null(panel.AnnualFinal);
+    }
+
+    [Fact]
     public void Compose_EmptyCalendarAndStandings_StillRendersDivisionChips()
     {
         var home = LeagueHomeComposer.Compose(

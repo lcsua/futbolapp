@@ -151,6 +151,7 @@ public static class LeagueHomeComposer
             .ThenByDescending(r => r.Points)
             .ToList();
 
+        var seasonChampion = FindSeasonChampion(seasonChampions, div);
         return new LeagueHomeDivisionPanelViewModel
         {
             DivisionName = !string.IsNullOrWhiteSpace(div.Name) ? div.Name : (calDiv?.DivisionName ?? standDiv?.DivisionName ?? div.Slug),
@@ -163,10 +164,10 @@ public static class LeagueHomeComposer
             StandingsPreview = rows.Take(StandingsPreviewCount).ToList(),
             Teams = ResolveHomeTeams(rows, calDiv),
             AnnualFinal = FindAnnualFinal(annualFinals, div),
-            SeasonChampion = FindSeasonChampion(seasonChampions, div),
-            SeasonChampionTitle = FindSeasonChampion(seasonChampions, div) is { } champion
-                ? ChampionEditionCopy.Format(champion.ChampionshipName, champion.Year)
-                : null
+            SeasonChampion = seasonChampion,
+            SeasonChampionTitle = seasonChampion == null
+                ? null
+                : ChampionEditionCopy.Format(seasonChampion.ChampionshipName, seasonChampion.Year)
         };
     }
 
@@ -192,11 +193,11 @@ public static class LeagueHomeComposer
 
         var nameKey = DivisionKey(division.Name);
         var slugKey = DivisionKey(division.Slug);
+        if (nameKey.Length == 0 && slugKey.Length == 0)
+            return null;
+
         return seasonChampions.FirstOrDefault(card =>
-            DivisionKey(card.DivisionName) == nameKey
-            || DivisionKey(card.DivisionSlug) == slugKey
-            || DivisionKey(card.DivisionName) == slugKey
-            || DivisionKey(card.DivisionSlug) == nameKey);
+            MatchesDivision(card.DivisionName, card.DivisionSlug, nameKey, slugKey));
     }
 
     private static bool IsAnnualTitle(string? championshipName)
@@ -216,11 +217,22 @@ public static class LeagueHomeComposer
 
         var nameKey = DivisionKey(division.Name);
         var slugKey = DivisionKey(division.Slug);
+        if (nameKey.Length == 0 && slugKey.Length == 0)
+            return null;
+
         return annualFinals.FirstOrDefault(final =>
-            DivisionKey(final.DivisionName) == nameKey
-            || DivisionKey(final.DivisionSlug) == slugKey
-            || DivisionKey(final.DivisionName) == slugKey
-            || DivisionKey(final.DivisionSlug) == nameKey);
+            MatchesDivision(final.DivisionName, final.DivisionSlug, nameKey, slugKey));
+    }
+
+    private static bool MatchesDivision(string? divisionName, string? divisionSlug, string nameKey, string slugKey)
+    {
+        var cardName = DivisionKey(divisionName);
+        var cardSlug = DivisionKey(divisionSlug);
+        if (cardName.Length == 0 && cardSlug.Length == 0)
+            return false;
+
+        return (nameKey.Length > 0 && (cardName == nameKey || cardSlug == nameKey))
+            || (slugKey.Length > 0 && (cardName == slugKey || cardSlug == slugKey));
     }
 
     private static string DivisionKey(string? value)

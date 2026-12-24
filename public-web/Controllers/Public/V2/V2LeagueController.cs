@@ -48,10 +48,10 @@ public class V2LeagueController : Controller
         var calendarTask = LoadFixtureCalendarAsync(slug, seasonSlug, null);
         var standingsTask = _leagueService.GetStandingsAsync(slug, seasonSlug, null);
         var navTask = BuildLeagueNavAsync(slug, meta, seasonSlug, division);
-        var annualTask = league.HasAnnualFinal
-            ? _leagueService.GetChampionsAsync(slug, vista: "anual")
-            : Task.FromResult<ChampionsPageViewModel?>(null);
         var championYear = selectedSeason == null ? null : LeagueSectionNavigator.ResolveSeasonYear(selectedSeason);
+        var annualTask = league.HasAnnualFinal
+            ? _leagueService.GetChampionsAsync(slug, championYear, vista: "anual")
+            : Task.FromResult<ChampionsPageViewModel?>(null);
         var championsTask = _leagueService.GetChampionsAsync(slug, championYear);
         await Task.WhenAll(calendarTask, standingsTask, navTask, annualTask, championsTask);
 
