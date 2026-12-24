@@ -203,7 +203,7 @@
                                     ? $"Campeón {panel.SeasonChampionTitle}"
                                     : panel.AnnualFinal?.SameChampion == true ? "Campeón anual" : "Final anual")
                             </h2>
-                            <a class="v2-home-card__link" href="@(panel.AnnualFinal != null ? annualHref : Url.Content($"~/ligas/{leagueSlug}/campeones"))">
+<a class="v2-home-card__link" href="@(panel.AnnualFinal != null ? annualHref : Url.Content($"~/ligas/{leagueSlug}/campeones?year={panel.SeasonChampion!.Year}&championship={Uri.EscapeDataString(panel.SeasonChampion.ChampionshipSlug)}"))">
                                 @(panel.AnnualFinal != null ? "Ver anual" : "Ver campeones")
                                 <span class="v2-ui-icon v2-ui-icon--arrow" aria-hidden="true"></span>
                             </a>
